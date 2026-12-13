@@ -32,7 +32,7 @@ func (r *Room) startScreen(m *member, id string) error {
 	}
 	publisher, err := r.newPeerLocked(m, id, webrtc.RTPCodecTypeVideo)
 	if err != nil {
-		slog.Debug("could not create screen peer", "error", err)
+		slog.Warn("could not create screen peer", "error", err)
 		return errors.New("画面共有の接続を作成できませんでした")
 	}
 	share := &screenShare{

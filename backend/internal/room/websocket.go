@@ -37,7 +37,7 @@ func (r *Room) ServeSocket(w http.ResponseWriter, req *http.Request, session sto
 	defer cancel()
 	m := &member{ctx: ctx, cancel: cancel, session: session, outbox: make(chan serverMessage, outboxSize)}
 	if err := r.join(m, memberID(session.ID, tabID)); err != nil {
-		slog.Debug("could not join room", "error", err)
+		slog.Warn("could not join room", "error", err)
 		return
 	}
 	defer r.leave(m)
@@ -99,7 +99,7 @@ func (r *Room) relaySignal(m *member, message clientMessage) {
 		return
 	}
 	if err := peer.handleSignal(m, message); err != nil {
-		slog.Debug("WebRTC signaling failed", "peer", peer.kind.String(), "error", err)
+		slog.Warn("WebRTC signaling failed", "peer", peer.kind.String(), "error", err)
 		if peer == m.voice {
 			m.cancel()
 		} else {

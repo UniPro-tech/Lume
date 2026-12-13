@@ -3,9 +3,11 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"github.com/UniPro-tech/lt-live/backend/internal/room"
@@ -50,8 +52,12 @@ func NewRouter(cfg Config, db *store.Store, oidc *unique.Client, live *room.Room
 	return router
 }
 
-func recoverRequest(c *gin.Context, _ any) {
-	slog.Error("HTTP handler panicked", "route", c.FullPath())
+func recoverRequest(c *gin.Context, recovered any) {
+	slog.Error("HTTP handler panicked",
+		"route", c.FullPath(),
+		"panic", fmt.Sprint(recovered),
+		"stack", string(debug.Stack()),
+	)
 	c.AbortWithStatus(http.StatusInternalServerError)
 }
 

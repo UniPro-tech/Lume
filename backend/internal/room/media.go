@@ -78,6 +78,6 @@ func (r *Room) subscribeLocked(m *member, pub publication) {
 	}
 	request := sfu.SubscribeTrackRequest{ClientID: pub.track.ClientID(), TrackID: pub.track.ID()}
 	if err := m.voice.client.SubscribeTracks([]sfu.SubscribeTrackRequest{request}); err != nil {
-		slog.Debug("could not subscribe to track", "error", err)
+		slog.Warn("could not subscribe to track", "error", err)
 	}
 }
