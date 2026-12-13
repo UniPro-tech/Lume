@@ -63,11 +63,11 @@ export function App() {
   }, [account, view.microphoneOn])
 
   async function saveSettings(settings: Settings) {
-    setAccount((current) => current && { ...current, settings })
     const response = await fetch('/api/settings', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings),
     })
     if (!response.ok) throw new Error('settings update failed')
+    setAccount((current) => current && { ...current, settings })
   }
 
   async function chooseMicrophone(audioDeviceId: string) {
@@ -126,6 +126,7 @@ export function App() {
     <main>
       <h1>UniProject Live</h1>
       {(notice || view.error) && <p role="alert">{notice || view.error}</p>}
+      {!window.isSecureContext && <p role="alert">通話するには HTTPS か localhost で開いてください</p>}
       {loading && <p role="status">ログイン状態を確認中</p>}
       {!loading && !account && <a href="/api/auth/login">UniQUE でログイン</a>}
       {account && (
@@ -140,7 +141,7 @@ export function App() {
               <span role="status">{callStatus[view.status]}</span>
               {inRoom
                 ? <button onClick={() => call.leave()}>退室</button>
-                : <button onClick={() => call.join(account.settings)} disabled={loggingOut}>入室</button>}
+                : <button onClick={() => call.join(account.settings)} disabled={loggingOut || !window.isSecureContext}>入室</button>}
               {inRoom && (
                 <button onClick={() => void toggleMicrophone()} disabled={saving || view.microphoneBusy || !navigator.mediaDevices?.getUserMedia}>
                   {view.microphoneOn ? 'マイクをオフ' : 'マイクをオン'}
