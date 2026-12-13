@@ -78,12 +78,32 @@ func (c *Client) Exchange(ctx context.Context, code, verifier, nonce string) (Lo
 	ctx = oidc.ClientContext(ctx, c.httpClient)
 	token, err := c.oauth.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
-		return Login{}, errors.New("token exchange failed")
+		var retrieve *oauth2.RetrieveError
+		if errors.As(err, &retrieve) {
+			errorCode := retrieve.ErrorCode
+			switch errorCode {
+			case "", "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client",
+				"unsupported_grant_type", "invalid_scope", "server_error", "temporarily_unavailable":
+			default:
+				errorCode = "unknown"
+			}
+			return Login{}, fmt.Errorf("token exchange failed: status=%d error=%q",
+				retrieve.Response.StatusCode, errorCode)
+		}
+		var requestError *url.Error
+		if errors.As(err, &requestError) {
+			return Login{}, fmt.Errorf("token exchange failed: %w", err)
+		}
+		// Response parsing errors can contain values from the token response.
+		return Login{}, errors.New("token exchange failed: invalid token endpoint response")
 	}
 	rawIDToken, _ := token.Extra("id_token").(string)
 	idToken, err := c.verifier.Verify(ctx, rawIDToken)
-	if err != nil || idToken.Subject == "" || subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(nonce)) != 1 {
-		return Login{}, errors.New("ID token validation failed")
+	if err != nil {
+		return Login{}, fmt.Errorf("ID token validation failed: %w", err)
+	}
+	if idToken.Subject == "" || subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(nonce)) != 1 {
+		return Login{}, errors.New("ID token subject or nonce is invalid")
 	}
 	info, err := c.provider.UserInfo(ctx, oauth2.StaticTokenSource(token))
 	if err != nil || info.Subject != idToken.Subject {
