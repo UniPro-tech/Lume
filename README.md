@@ -68,3 +68,23 @@ UniQUE の Discovery から認可、トークン、JWKS、UserInfo、失効の�
 ```dotenv
 ICE_SERVERS='[{"urls":["stun:stun.example.org:3478"]},{"urls":["turn:turn.example.org:3478?transport=udp"],"username":"live","credential":"password"}]'
 ```
+
+### 本番配信
+
+- SFU が使う UDP ポートをファイアウォールで許可します。ホストの動的ポート割り当て範囲を `49152–65535` に設定する構成では、UDP のこの範囲を開放します。 [Linux のポート割り当て](https://docs.kernel.org/networking/ip-sysctl.html#ip-local-port-range)
+- サーバーが NAT の内側にある場合は、`SFU_ICE_SERVERS` に到達可能な STUN/TURN サーバーを設定します。
+- `APP_ORIGIN` に公開 HTTPS URL を設定し、UniQUE に `${APP_ORIGIN}/api/auth/callback` を登録します。
+- `pnpm build` の出力 `frontend/dist` と `/api` を同一オリジンで配信します。下の Caddy 設定では、ビルド出力を `/srv/lt-live/dist` に配置します。 [Caddy のリバースプロキシ](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+
+```caddyfile
+live.example.jp {
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+    handle {
+        root * /srv/lt-live/dist
+        try_files {path} /index.html
+        file_server
+    }
+}
+```
