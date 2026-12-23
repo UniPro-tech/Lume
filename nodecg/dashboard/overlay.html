@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lume 配信画面</title>
+  </head>
+  <body>
+    <label><input type="checkbox" id="enabled" disabled /> 弾幕を表示する</label>
+    <script>
+      const enabled = document.getElementById("enabled")
+      const visible = window.nodecg.Replicant("showComments", { defaultValue: true })
+      visible.on("change", (value) => {
+        enabled.checked = value === true
+        enabled.disabled = false
+      })
+      enabled.addEventListener("change", () => {
+        visible.value = enabled.checked
+      })
+    </script>
+  </body>
+</html>

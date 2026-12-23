@@ -1,0 +1,1 @@
+ALTER TABLE "venue" ADD COLUMN "event_name" text DEFAULT 'UniProject LT大会' NOT NULL;

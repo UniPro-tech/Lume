@@ -1,0 +1,111 @@
+@import "tailwindcss" source(".");
+
+@theme {
+  --font-sans:
+    Inter, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP",
+    "Noto Sans JP Variable", "Yu Gothic UI", sans-serif;
+  --font-brand: Arial, sans-serif;
+  --color-page: #f8f8f6;
+  --color-ink: #252521;
+  --color-muted: #706f68;
+  --color-line: #e5e4dd;
+  --color-subtle: #f3f3ef;
+  --color-gold: #ffcf36;
+  --color-host: #73560a;
+  --color-host-soft: #fff1bc;
+  --color-live: #c33829;
+  --color-live-soft: #ffeee9;
+  --color-danger-soft: #fff1ee;
+  --breakpoint-sm: 35rem;
+  --breakpoint-lg: 56.25rem;
+  --animate-rise: rise 1.7s ease-out forwards;
+
+  @keyframes rise {
+    0% {
+      opacity: 0;
+      transform: translateY(10px) scale(0.65);
+    }
+    15%,
+    65% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-155px) rotate(12deg);
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink leading-[1.6];
+    font-synthesis: none;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-bold leading-[1.4] tracking-[-0.02em];
+  }
+  h2 {
+    @apply text-lg leading-[1.4];
+  }
+  p {
+    @apply text-[0.93rem] text-muted;
+  }
+  small {
+    @apply text-[0.82rem] font-medium text-muted;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    @apply rounded-[9px] border border-line bg-white px-3 py-2 text-[0.9rem];
+  }
+  input,
+  textarea {
+    @apply w-full min-w-0;
+  }
+  button {
+    @apply flex cursor-pointer items-center justify-center gap-2 font-semibold leading-[1.45] transition-colors hover:bg-subtle disabled:cursor-default disabled:opacity-45;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-[#ecab19];
+  }
+  [role="alert"] {
+    @apply rounded-xl bg-danger-soft px-4 py-3 text-sm text-[#aa3127] wrap-anywhere;
+  }
+  dialog {
+    @apply m-auto w-[92%] max-w-[480px] rounded-2xl bg-white p-6 text-ink backdrop:bg-[#18181075];
+  }
+  dialog label {
+    @apply text-sm font-semibold;
+  }
+  dialog input,
+  dialog textarea {
+    @apply mt-1 font-normal;
+  }
+}
+
+@layer components {
+  .nav-link {
+    @apply flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold whitespace-nowrap text-muted hover:bg-subtle aria-[current=page]:bg-host-soft aria-[current=page]:text-host sm:px-3;
+  }
+  .btn-primary {
+    @apply border-transparent bg-gold text-[#221e10] hover:bg-[#f4bc1c];
+  }
+  .btn-danger {
+    @apply border-[#f6d4cf] text-[#b13a31] hover:bg-danger-soft;
+  }
+  .btn-quiet {
+    @apply border-transparent bg-transparent p-2 hover:bg-subtle;
+  }
+  .panel {
+    @apply overflow-hidden rounded-2xl border border-line bg-white;
+  }
+  .panel-heading {
+    @apply flex min-h-16 items-center justify-between border-b border-line p-3 sm:px-5 sm:py-3.5;
+  }
+  .tag {
+    @apply rounded-md bg-subtle px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-[#63635e];
+  }
+}

@@ -1,0 +1,77 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        RES_OPTIONS: ${RES_OPTIONS:-}
+    init: true
+    env_file: .env
+    environment:
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
+      NODECG_URL: ${NODECG_URL:-http://nodecg:9090}
+      npm_config_store_dir: /home/node/.local/share/pnpm/store
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - .:/app
+      - dependencies:/app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+      nodecg:
+        condition: service_started
+
+  nodecg:
+    build:
+      context: .
+      target: nodecg
+      args:
+        RES_OPTIONS: ${RES_OPTIONS:-}
+    init: true
+    volumes:
+      - ./package.json:/opt/nodecg/node_modules/nodecg/bundles/lume/package.json:ro
+      - ./nodecg/graphics:/opt/nodecg/node_modules/nodecg/bundles/lume/graphics:ro
+      - ./nodecg/dashboard:/opt/nodecg/node_modules/nodecg/bundles/lume/dashboard:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  db:
+    image: postgres:18-alpine
+    ports:
+      - "127.0.0.1:15432:5432"
+    environment:
+      POSTGRES_DB: lume
+      POSTGRES_USER: lume
+      POSTGRES_PASSWORD: lume
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lume -d lume"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          node_ip: ${LIVEKIT_NODE_IP}
+          use_external_ip: false
+          advertise_internal_ip: true
+          tcp_port: 7881
+          udp_port: 7882
+        room:
+          auto_create: false
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+
+volumes:
+  dependencies:
+  database:
