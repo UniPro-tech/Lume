@@ -42,9 +42,21 @@ export async function startProvider(app: string) {
       const sub = params.get("sub")
       if (!sub) {
         res.writeHead(200, { "Content-Type": "text/html" })
+        const escapeHtmlAttr = (value: string) =>
+          value
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#39;")
         return res.end(
           ["host", "speaker", "guest"]
-            .map((user) => `<a href="/authorization?${params}&sub=${user}">${user}</a>`)
+            .map((user) => {
+              const linkParams = new URLSearchParams(params)
+              linkParams.set("sub", user)
+              const href = `/authorization?${linkParams.toString()}`
+              return `<a href="${escapeHtmlAttr(href)}">${user}</a>`
+            })
             .join(" "),
         )
       }
