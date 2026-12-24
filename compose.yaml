@@ -5,7 +5,7 @@ services:
     init: true
     env_file: .env
     environment:
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?.env に BETTER_AUTH_SECRET を設定してください}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
       DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
       NODECG_URL: ${NODECG_URL:-http://nodecg:9090}
     ports:
@@ -52,7 +52,7 @@ services:
   livekit:
     image: livekit/livekit-server:v1.14.1
     environment:
-      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET:?.env に LIVEKIT_API_SECRET を設定してください}"
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is required}"
       LIVEKIT_CONFIG: |
         port: 7880
         rtc:

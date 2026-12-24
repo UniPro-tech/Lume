@@ -1,28 +1,57 @@
 # Lume — LIGHT up every TALK.
 
 **Lume(`/lumɛ/`)** はデジタル創作サークルUniProjectのLT大会のために作られた多機能ライブ配信アプリケーションです。
+
 さまざまなギミックとDiscordのNitro加入に関係しない高画質のライブ配信であなたのLTを照らします。
 
-## ローカルで起動する
+## Deploy
 
-Docker と Docker Compose v2 以降が必要です。Node.js と pnpm はコンテナ内で動きます。初回は次のコマンドで `.env` を作成します。Better Auth と LiveKit の秘密値は別々に生成されます。
+### Common Steps
 
-```sh
-docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app node:24-bookworm-slim node scripts/init-env.mjs
-# .env に UniQUE の設定を記入
-docker compose up --build
-```
+#### Environment Variables
 
-ホストに Node.js 24 があれば `node scripts/init-env.mjs` でも作成できます。既に `.env` がある場合は作成コマンドを省き、不足している項目だけ補ってください。スクリプトは既存のファイルを上書きしません。起動時に依存関係の確認とマイグレーションを実行します。ソースの変更は Vite の HMR で反映されます。UniQUE 未設定でもログイン画面と視聴専用画面を開けます。
+環境変数のリストです。
 
-```sh
-docker compose logs -f app
-docker compose down
-```
+`BETTER_AUTH_SECRET` および `LIVEKIT_API_SECRET` については後述するステップで自動生成させることができます。
 
-PostgreSQL のデータは名前付きボリュームに残ります。`.env` の変更後は `docker compose up -d --build` で設定を反映してください。
+また、`.env.example` は後述の Docker Compose による起動のために最適化されています。
 
-## 画面と URL
+| 変数                                    | 用途                                                                                                |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_URL`                       | ブラウザで開くアプリのオリジン。                                                                    |
+| `BETTER_AUTH_SECRET`                    | Cookie の署名や OAuth トークン保護用の秘密値。32byte 以上のランダム値                               |
+| `UNIQUE_ISSUER`                         | [Discovery](https://auth.uniproject.jp/.well-known/openid-configuration) の issuer と合わせます     |
+| `UNIQUE_CLIENT_ID`                      | UniQUE のクライアント ID                                                                            |
+| `UNIQUE_CLIENT_SECRET`                  | 機密クライアントのシークレット                                                                      |
+| `DATABASE_URL`                          | (開発用・オプション) 開発用ホストから見た PostgreSQL の Database URL                                |
+| `COMPOSE_DATABASE_URL`                  | 本番環境の PostgreSQL の Database URL                                                               |
+| `LIVEKIT_API_URL`                       | LiveKit サーバーの URL                                                                              |
+| `LIVEKIT_WS_URL`                        | ブラウザ用の接続先 `ws://127.0.0.1:7880`                                                            |
+| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit と app が共有する API キーと秘密値。`LIVEKIT_API_SECRET` については 32byte 以上のランダム値 |
+| `LIVEKIT_NODE_IP`                       | WebRTC の ICE 候補として通知するホストの IP であり利用者から見た LiveKit サーバーのIPアドレス       |
+| `NODECG_URL`                            | NodeCG サーバーの URL                                                                               |
+
+### Quick Start: Use with Docker
+
+1. `.env` の初期値を生成する
+
+   ```bash
+   # .env.example を元に BetterAuth や LiveKit のランダムシードを生成し作成する
+   # .env がすでに存在する場合は上書きされないので注意すること
+   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app node:24-bookworm-slim node scripts/init-env.mjs
+   ```
+
+2. OIDCの設定を `.env` に追記する
+3. `docker compose up -d`
+
+## How to use
+
+デプロイが完了した後の使い方を説明します。
+
+> [!INFO]
+> WIP
+
+<!--もっとわかりやすく簡潔に書きたい by @yuito-it
 
 [トップページ](http://localhost:5173/) からはログイン済みなら会場、未ログインならログイン画面に移動します。各画面の URL は毎回同じです。視聴専用の `/view` はログイン不要です。`/venue`、`/live` を直接開いた場合は、ログイン後にその画面へ戻ります。
 
@@ -42,45 +71,6 @@ PostgreSQL のデータは名前付きボリュームに残ります。`.env` �
 3. `.env` に発行された ID と、必要な場合はシークレットを記入し、起動後に「UniQUEでログイン」を押します。初回ログイン時にユーザーが作成されます。
 
 [UniQUE の OIDC サンプル](https://github.com/UniPro-tech/UniQUE/tree/main/dev/oidc-client) と [Better Auth Generic OAuth](https://better-auth.com/docs/plugins/generic-oauth) を参照してください。OIDC Discovery でエンドポイントと公開鍵の場所を取得します。ログインには Cookie と PostgreSQL 上のセッションを使用します。
-
-### 環境変数
-
-| 変数                                    | 用途                                                                                                                                 |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `BETTER_AUTH_URL`                       | ブラウザで開くアプリのオリジン。既定は `http://localhost:5173`                                                                       |
-| `BETTER_AUTH_SECRET`                    | Cookie の署名や OAuth トークン保護用の秘密値                                                                                         |
-| `UNIQUE_ISSUER`                         | 既定は `https://auth.uniproject.jp`。[Discovery](https://auth.uniproject.jp/.well-known/openid-configuration) の issuer と合わせます |
-| `UNIQUE_CLIENT_ID`                      | UniQUE のクライアント ID                                                                                                             |
-| `UNIQUE_CLIENT_SECRET`                  | 機密クライアントのシークレット。公開クライアントでは空欄                                                                             |
-| `DATABASE_URL`                          | ホスト上の Drizzle Kit 用。Compose の PostgreSQL に `127.0.0.1:15432` で接続します                                                   |
-| `COMPOSE_DATABASE_URL`                  | app・E2E コンテナ内で `DATABASE_URL` に設定する接続 URL。接続先は `db:5432`                                                          |
-| `LIVEKIT_API_URL`                       | サーバー SDK 用の内部 URL `http://livekit:7880`                                                                                      |
-| `LIVEKIT_WS_URL`                        | ブラウザ用の接続先 `ws://127.0.0.1:7880`                                                                                             |
-| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit と app が共有する API キーと秘密値                                                                                           |
-| `LIVEKIT_NODE_IP`                       | WebRTC の ICE 候補として通知するホストの IP。ローカルでは `127.0.0.1`                                                                |
-| `NODECG_URL`                            | アプリから NodeCG への内部接続先。Compose では既定で `http://nodecg:9090`                                                            |
-| `RES_OPTIONS`                           | 任意。Docker 内で DNS がタイムアウトする場合は `use-vc` で TCP を試せます                                                            |
-
-`.env` は Git 管理外です。手動で作成する場合や旧サンプルの秘密値を使っている場合は、`BETTER_AUTH_SECRET` と `LIVEKIT_API_SECRET` にそれぞれ別のランダム値を設定してください。例えば `docker run --rm node:24-bookworm-slim node -p 'require("node:crypto").randomBytes(32).toString("hex")'` を 2 回実行して生成できます。
-
-## Drizzle Studio で DB を確認する
-
-Compose 起動後に次のコマンドで Studio を起動し、[Drizzle Studio](https://local.drizzle.studio/) を開きます。Studio から実際の開発用 DB を編集できるため、使い終わったら停止してください。
-
-```sh
-docker compose run --rm -d --no-deps --name lt-live-studio -p 127.0.0.1:4983:4983 app pnpm db:studio --host 0.0.0.0
-# 停止する
-docker stop lt-live-studio
-```
-
-ホストに Node.js と pnpm がある場合は、上のコンテナを停止した状態で `pnpm db:studio` または `pnpm exec drizzle-kit studio` でも起動できます。停止は Ctrl+C です。
-
-`getaddrinfo EAI_AGAIN db` が出た場合、ホスト上で Docker 内部の名前を使っていないか確認してください。以前の `.env` を使う場合は、DB 関連の行だけを以下に更新し、`docker compose up -d` の後に Studio を再起動してください。
-
-```dotenv
-DATABASE_URL=postgresql://lume:lume@127.0.0.1:15432/lume
-COMPOSE_DATABASE_URL=postgresql://lume:lume@db:5432/lume
-```
 
 ## 司会を設定する
 
@@ -169,31 +159,35 @@ docker compose -f compose.yaml -f compose.test.yaml run --build --rm e2e
 
 Playwright は別ポートでアプリとテスト用 OIDC プロバイダーを起動し、ログインした 3 人と未ログインの視聴者、仮想マイク・画面、実際の LiveKit と NodeCG を使います。弾幕の表示をオンにして実行してください。実際の UniQUE アカウントは不要です。ホストに Node.js 24 と pnpm を用意する場合は、ホストから接続可能な DB・LiveKit・NodeCG の環境変数を設定し、`pnpm exec playwright install chromium` 後に `pnpm test:e2e` でも実行できます。
 
-## 構成と変更箇所
+-->
 
-TypeScript strict、Node.js 24、pnpm の単一パッケージです。TanStack Start、React、Vite、TanStack Router を使い、TanStack Query から Server Functions を呼びます。DB は PostgreSQL と Drizzle ORM、入力検証は Zod、整形・静的検査は Biome を使います。
+## Lisence
 
-UI は [Base UI](https://base-ui.com/react/overview/quick-start) のダイアログ、入力欄、セレクト、ボタンと [Tailwind CSS 4](https://tailwindcss.com/docs/installation/using-vite) で実装しています。`@tailwindcss/vite` が開発時とビルド時に CSS を生成します。画面ごとのレイアウトは各コンポーネントの `className` で変更できます。共通の色、フォント、画面幅の切り替え、拍手のアニメーションは `src/style.css` の `@theme` にまとめています。
+このプロジェクトは Apache-2.0 ライセンスのもと公開されています。
+特記のない限り、このリポジトリ上にアップロードされたすべてのファイルは、これによってライセンスされるものとします。
+詳しくは、[LISENCE](./LICENSE) をご覧ください。
 
-| ファイル                                                        | 役割                                                            |
-| --------------------------------------------------------------- | --------------------------------------------------------------- |
-| `src/routes/index.tsx`, `login.tsx`                             | トップページの転送、ログイン後の遷移                            |
-| `src/routes/_hall/route.tsx`                                    | 認証確認、画面共通のナビゲーション・開催操作、配信接続の維持    |
-| `src/routes/_hall/venue.tsx`, `live.tsx`                        | 会場・配信の各画面                                              |
-| `src/routes/view.tsx`, `src/components/ViewStream.tsx`          | 視聴専用画面の待機表示と開催中の配信接続                        |
-| `src/components/Media.tsx`, `Danmaku.tsx`                       | 共通の映像・音声とリアクション、弾幕へのデータ受け渡し          |
-| `nodecg/graphics/`, `nodecg/dashboard/`, `nodecg/extension.js`  | 弾幕の配置・アニメーション、表示設定と設定の読み取り用 API      |
-| `src/server/nodecg.ts`, `src/routes/bundles.lume.view.$file.ts` | 弾幕の表示設定の確認と静的ファイルの中継                        |
-| `src/style.css`                                                 | Tailwind CSS のテーマ、ボタン・入力欄・パネルなどの共通スタイル |
-| `src/components/Account.tsx`, `EventName.tsx`                   | ログイン・ログアウト、大会名の編集                              |
-| `src/components/TalkList.tsx`, `TalkDialog.tsx`                 | 会場・配信共通の登壇リスト、登壇登録・編集・進行                |
-| `src/components/Stage.tsx`, `Comments.tsx`                      | 配信画面、機器操作、拍手、コメント                              |
-| `src/hooks/useVenue.ts`                                         | 開催前 5 秒、開催中 2 秒のポーリング。新着コメントは毎秒取得    |
-| `src/hooks/useRoom.ts`, `useDevices.ts`, `useReactions.ts`      | LiveKit 接続、ローカルプレビュー、リアクションの送受信          |
-| `src/model.ts`, `src/api.ts`                                    | Zod スキーマ、Server Functions とセッション確認                 |
-| `src/server/auth.ts`, `src/routes/api/auth/$.ts`                | Better Auth と UniQUE                                           |
-| `src/server/venue.ts`, `livekit.ts`, `schema.ts`                | 大会進行、Room と配信権限、DB 定義                              |
+## Credits
 
-大会の更新時は会場の行をロックし、指名済み・発表中の枠を DB の部分ユニークインデックスでも一つに制限します。大会ごとに内部 Room 名を変え、以前のタブからの操作を拒否します。`/view` の入室トークンは受信専用です。`/live` の入室トークンは視聴・データ送信を許可し、接続時・再接続時と発表の開始・終了時にサーバーが配信権限を更新します。リアクションは LiveKit の Lossy Data Packets で送り、直前の発表者を次の発表開始まで表示します。履歴や集計は保存しません。
+### Core Contributors :tada:
 
-リアクションの絵文字には Twitter とコントリビューターによる [Twemoji](https://github.com/jdecked/twemoji)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）の SVG を使用しています。
+- [@ayane0857](https://github.com/ayane0857) - Lead Maintainer
+
+### [Twemoji](https://github.com/jdecked/twemoji)
+
+Emoji for everyone. A simple library that provides standard Unicode emoji support across all platforms by Twitter.
+
+Copyrights:
+
+```text
+Copyright (c) 2022–present Jason Sofonia & Justine De Caires<br/>
+Copyright (c) 2014–2021 Twitter
+```
+
+### [NodeCG](https://github.com/nodecg/nodecg)
+
+NodeCG is a broadcast graphics framework and application. It enables you to write complex, dynamic broadcast graphics using the web platform.
+
+### [LiveKit](https://github.com/livekit/livekit)
+
+LiveKit is an open source platform for building voice, video, and physical AI agents. This repository is the LiveKit server: a scalable, distributed WebRTC SFU that moves realtime audio, video, and data between people, devices, and AI models.
