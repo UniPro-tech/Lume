@@ -14,7 +14,6 @@ import { Route as HallRouteRouteImport } from './routes/_hall/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ViewRouteImport } from './routes/view'
 import { Route as HallLiveRouteImport } from './routes/_hall/live'
-import { Route as HallRegisterRouteImport } from './routes/_hall/register'
 import { Route as HallVenueRouteImport } from './routes/_hall/venue'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as BundlesLumeViewFileRouteImport } from './routes/bundles.lume.view.$file'
@@ -43,11 +42,6 @@ const HallLiveRoute = HallLiveRouteImport.update({
   path: '/live',
   getParentRoute: () => HallRouteRoute,
 } as any)
-const HallRegisterRoute = HallRegisterRouteImport.update({
-  id: '/register',
-  path: '/register',
-  getParentRoute: () => HallRouteRoute,
-} as any)
 const HallVenueRoute = HallVenueRouteImport.update({
   id: '/venue',
   path: '/venue',
@@ -69,7 +63,6 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
   '/live': typeof HallLiveRoute
-  '/register': typeof HallRegisterRoute
   '/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/bundles/lume/view/$file': typeof BundlesLumeViewFileRoute
@@ -79,7 +72,6 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
   '/live': typeof HallLiveRoute
-  '/register': typeof HallRegisterRoute
   '/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/bundles/lume/view/$file': typeof BundlesLumeViewFileRoute
@@ -91,7 +83,6 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
   '/_hall/live': typeof HallLiveRoute
-  '/_hall/register': typeof HallRegisterRoute
   '/_hall/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/bundles/lume/view/$file': typeof BundlesLumeViewFileRoute
@@ -103,7 +94,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/view'
     | '/live'
-    | '/register'
     | '/venue'
     | '/api/auth/$'
     | '/bundles/lume/view/$file'
@@ -113,7 +103,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/view'
     | '/live'
-    | '/register'
     | '/venue'
     | '/api/auth/$'
     | '/bundles/lume/view/$file'
@@ -124,7 +113,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/view'
     | '/_hall/live'
-    | '/_hall/register'
     | '/_hall/venue'
     | '/api/auth/$'
     | '/bundles/lume/view/$file'
@@ -176,13 +164,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HallLiveRouteImport
       parentRoute: typeof HallRouteRoute
     }
-    '/_hall/register': {
-      id: '/_hall/register'
-      path: '/register'
-      fullPath: '/register'
-      preLoaderRoute: typeof HallRegisterRouteImport
-      parentRoute: typeof HallRouteRoute
-    }
     '/_hall/venue': {
       id: '/_hall/venue'
       path: '/venue'
@@ -209,13 +190,11 @@ declare module '@tanstack/react-router' {
 
 interface HallRouteRouteChildren {
   HallLiveRoute: typeof HallLiveRoute
-  HallRegisterRoute: typeof HallRegisterRoute
   HallVenueRoute: typeof HallVenueRoute
 }
 
 const HallRouteRouteChildren: HallRouteRouteChildren = {
   HallLiveRoute: HallLiveRoute,
-  HallRegisterRoute: HallRegisterRoute,
   HallVenueRoute: HallVenueRoute,
 }
 

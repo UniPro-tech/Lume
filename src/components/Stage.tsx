@@ -1,32 +1,40 @@
-import { Link } from "@tanstack/react-router"
-import { createAudioAnalyser, LocalAudioTrack } from "livekit-client"
-import { Mic, MicOff, Monitor, MonitorUp, Radio, Users, Volume2 } from "lucide-react"
-import { useEffect, useRef } from "react"
-import type { Venue } from "../api"
-import { useDevices } from "../hooks/useDevices"
-import { reactions, useReactions } from "../hooks/useReactions"
-import { useRoom } from "../hooks/useRoom"
-import type { Actions } from "../hooks/useVenue"
-import { Audio, ReactionBursts, Video } from "./Media"
+import { Link } from "@tanstack/react-router";
+import { createAudioAnalyser, LocalAudioTrack } from "livekit-client";
+import {
+  Mic,
+  MicOff,
+  Monitor,
+  MonitorUp,
+  Radio,
+  Users,
+  Volume2,
+} from "lucide-react";
+import { useEffect, useRef } from "react";
+import type { Venue } from "../api";
+import { useDevices } from "../hooks/useDevices";
+import { reactions, useReactions } from "../hooks/useReactions";
+import { useRoom } from "../hooks/useRoom";
+import type { Actions } from "../hooks/useVenue";
+import { Audio, ReactionBursts, Video } from "./Media";
 
 function Level({ track }: { track: LocalAudioTrack }) {
-  const meter = useRef<HTMLMeterElement>(null)
+  const meter = useRef<HTMLMeterElement>(null);
   useEffect(() => {
-    const analyser = createAudioAnalyser(track)
+    const analyser = createAudioAnalyser(track);
     const timer = setInterval(() => {
-      if (meter.current) meter.current.value = analyser.calculateVolume()
-    }, 80)
+      if (meter.current) meter.current.value = analyser.calculateVolume();
+    }, 80);
     return () => {
-      clearInterval(timer)
-      void analyser.cleanup()
-    }
-  }, [track])
-  return <meter ref={meter} aria-label="マイク入力レベル" min={0} max={0.3} />
+      clearInterval(timer);
+      void analyser.cleanup();
+    };
+  }, [track]);
+  return <meter ref={meter} aria-label="マイク入力レベル" min={0} max={0.3} />;
 }
 
 function micLabel(preparing: boolean, enabled: boolean) {
-  if (preparing) return enabled ? "確認を停止" : "マイクを確認"
-  return enabled ? "マイクをオフ" : "マイクをオン"
+  if (preparing) return enabled ? "確認を停止" : "マイクを確認";
+  return enabled ? "マイクをオフ" : "マイクをオン";
 }
 
 export function Stage({
@@ -34,26 +42,28 @@ export function Stage({
   actions,
   compact,
 }: {
-  state: Venue
-  actions: Actions
-  compact: boolean
+  state: Venue;
+  actions: Actions;
+  compact: boolean;
 }) {
-  const { me, talks } = state
-  const current = talks.find((talk) => talk.status === "presenting" || talk.status === "called")
-  const active = current?.status === "presenting"
-  const mine = current?.mine ? current : undefined
-  const target = talks.find((talk) => talk.id === state.lastTalkId)
-  const stream = useRoom(state.eventId)
-  const { room, connected, reconnecting, joining } = stream
-  const device = useDevices(room, mine, me.isHost, connected || reconnecting)
-  const reaction = useReactions(room, state.lastTalkId, !compact && connected)
-  const localScreen = device.privateScreen ?? device.liveScreen
-  const video = localScreen ?? stream.screen
-  const mic = device.privateMic ?? device.liveMic
-  const preparing = mine?.status === "called"
-  const disabled = joining || actions.busy || device.busy
+  const { me, talks } = state;
+  const current = talks.find(
+    (talk) => talk.status === "presenting" || talk.status === "called",
+  );
+  const active = current?.status === "presenting";
+  const mine = current?.mine ? current : undefined;
+  const target = talks.find((talk) => talk.id === state.lastTalkId);
+  const stream = useRoom(state.eventId);
+  const { room, connected, reconnecting, joining } = stream;
+  const device = useDevices(room, mine, me.isHost, connected || reconnecting);
+  const reaction = useReactions(room, state.lastTalkId, !compact && connected);
+  const localScreen = device.privateScreen ?? device.liveScreen;
+  const video = localScreen ?? stream.screen;
+  const mic = device.privateMic ?? device.liveMic;
+  const preparing = mine?.status === "called";
+  const disabled = joining || actions.busy || device.busy;
 
-  if (compact && !connected && !reconnecting && !joining) return null
+  if (compact && !connected && !reconnecting && !joining) return null;
   return (
     <>
       {stream.audio.map((track) => (
@@ -62,15 +72,34 @@ export function Stage({
       {compact ? (
         <aside className="panel flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
           <Radio size={18} className="text-live" />
-          <strong>{connected ? "配信に参加中" : reconnecting ? "再接続中…" : "接続中…"}</strong>
-          {device.liveMic && <span className="tag bg-live-soft text-live">マイク配信中</span>}
-          {device.liveScreen && <span className="tag bg-live-soft text-live">画面共有中</span>}
-          {(device.privateMic || device.privateScreen) && <span className="tag">プレビュー中</span>}
-          <Link to="/live" className="ml-auto font-semibold underline underline-offset-4">
+          <strong>
+            {connected
+              ? "配信に参加中"
+              : reconnecting
+                ? "再接続中…"
+                : "接続中…"}
+          </strong>
+          {device.liveMic && (
+            <span className="tag bg-live-soft text-live">マイク配信中</span>
+          )}
+          {device.liveScreen && (
+            <span className="tag bg-live-soft text-live">画面共有中</span>
+          )}
+          {(device.privateMic || device.privateScreen) && (
+            <span className="tag">プレビュー中</span>
+          )}
+          <Link
+            to="/live"
+            className="ml-auto font-semibold underline underline-offset-4"
+          >
             配信に戻る
           </Link>
           {connected && (
-            <button type="button" className="btn-quiet" onClick={() => room.disconnect()}>
+            <button
+              type="button"
+              className="btn-quiet"
+              onClick={() => room.disconnect()}
+            >
               退室
             </button>
           )}
@@ -153,7 +182,9 @@ export function Stage({
             </div>
             {connected && (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <small>{target ? `${target.speaker} にリアクション` : "リアクション"}</small>
+                <small>
+                  {target ? `${target.speaker} にリアクション` : "リアクション"}
+                </small>
                 <fieldset
                   aria-label="リアクション"
                   className="flex min-w-0 flex-wrap gap-1.5 sm:gap-2.5"
@@ -167,7 +198,12 @@ export function Stage({
                       aria-label={label}
                       onClick={() => reaction.send(i)}
                     >
-                      <img className="size-5" src={src} alt={emoji} draggable={false} />
+                      <img
+                        className="size-5"
+                        src={src}
+                        alt={emoji}
+                        draggable={false}
+                      />
                     </button>
                   ))}
                 </fieldset>
@@ -202,7 +238,11 @@ export function Stage({
                       onClick={device.toggleScreen}
                     >
                       <MonitorUp size={17} />
-                      {localScreen ? "共有を停止" : preparing ? "画面を確認" : "画面共有"}
+                      {localScreen
+                        ? "共有を停止"
+                        : preparing
+                          ? "画面を確認"
+                          : "画面共有"}
                     </button>
                   )}
                   {mine && (!preparing || !device.liveMic) && (
@@ -219,7 +259,9 @@ export function Stage({
                     <button
                       type="button"
                       className={device.liveMic ? "btn-danger" : ""}
-                      disabled={disabled || !device.canSpeak || !!device.privateMic}
+                      disabled={
+                        disabled || !device.canSpeak || !!device.privateMic
+                      }
                       onClick={device.toggleHostMic}
                     >
                       <Mic size={17} />
@@ -238,7 +280,7 @@ export function Stage({
                     disabled={disabled}
                     onClick={async () => {
                       if (await actions.run({ type: "start", id: mine.id }))
-                        device.publishPreview(mine.id)
+                        device.publishPreview(mine.id);
                     }}
                   >
                     発表を開始
@@ -260,5 +302,5 @@ export function Stage({
         </section>
       )}
     </>
-  )
+  );
 }

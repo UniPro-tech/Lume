@@ -71,9 +71,6 @@ export function Login({
         <Brand />
       </header>
       <main className="m-auto w-full px-5 pt-3 pb-10 text-center">
-        <p className="mb-1.5 font-bold tracking-[0.07em] text-[#786640]">
-          UniProject
-        </p>
         <h1 className="text-[clamp(1.75rem,4vw,2.25rem)] tracking-[-0.04em]">
           LT大会へようこそ
         </h1>

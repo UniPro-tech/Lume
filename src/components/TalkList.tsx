@@ -1,23 +1,43 @@
-import { Link, useLocation } from "@tanstack/react-router"
-import { ArrowDown, ArrowUp, ExternalLink, ListOrdered, Mic, Pencil, Trash2 } from "lucide-react"
-import type { Venue } from "../api"
-import type { Actions } from "../hooks/useVenue"
+import {
+  ArrowDown,
+  ArrowUp,
+  ExternalLink,
+  ListOrdered,
+  Mic,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react"
+import { useState } from "react"
+import { useHall } from "../hooks/useVenue"
 import { isPending } from "../model"
+import { TalkDialog } from "./TalkDialog"
 
 const labels = { waiting: "登壇待ち", called: "指名済み", presenting: "発表中", done: "発表済み" }
 
-export function TalkList({ state, actions }: { state: Venue; actions: Actions }) {
-  const fromLive = useLocation({ select: (location) => location.pathname === "/live" })
+export function TalkList() {
+  const { state, actions } = useHall()
+  const [editor, setEditor] = useState<{ talkId?: string }>()
   const { talks, me, live } = state
   const queue = talks.filter((talk) => isPending(talk.status))
   const active = talks.some((talk) => talk.status === "presenting")
   const { run, busy } = actions
   return (
-    <section className="panel">
-      <div className="panel-heading">
+    <section className="panel col-span-full">
+      <div className="panel-heading flex-wrap gap-2">
         <h2 className="flex items-center gap-1.5 text-base sm:gap-2.5 sm:text-lg">
           <ListOrdered size={21} /> 登壇リスト <span className="tag">{talks.length}</span>
         </h2>
+        <button
+          type="button"
+          className="btn-primary shrink-0 gap-1.5 text-sm"
+          aria-haspopup="dialog"
+          disabled={busy}
+          onClick={() => setEditor({})}
+        >
+          <Plus size={17} />
+          登壇登録
+        </button>
       </div>
       {talks.length === 0 && (
         <div className="grid justify-items-center gap-1.5 px-4 py-19 text-center text-[#898980]">
@@ -87,16 +107,16 @@ export function TalkList({ state, actions }: { state: Venue; actions: Actions })
                   </>
                 )}
                 {pending && mine && (
-                  <Link
-                    to="/register"
-                    search={{ edit: id }}
-                    state={{ fromLive }}
+                  <button
+                    type="button"
                     aria-label="編集"
                     title="編集"
-                    className="rounded-[9px] border border-line bg-white p-2 hover:bg-subtle"
+                    aria-haspopup="dialog"
+                    disabled={busy}
+                    onClick={() => setEditor({ talkId: id })}
                   >
                     <Pencil />
-                  </Link>
+                  </button>
                 )}
                 {pending && (mine || me.isHost) && (
                   <button
@@ -139,6 +159,7 @@ export function TalkList({ state, actions }: { state: Venue; actions: Actions })
           )
         })}
       </ol>
+      {editor && <TalkDialog talkId={editor.talkId} onClose={() => setEditor(undefined)} />}
     </section>
   )
 }

@@ -6,7 +6,7 @@ import {
   useLocation,
   useRouter,
 } from "@tanstack/react-router"
-import { ListOrdered, MonitorPlay, Play, Plus, Radio, Square, X } from "lucide-react"
+import { ListOrdered, MonitorPlay, Play, Radio, Square, X } from "lucide-react"
 import { lazy, Suspense } from "react"
 import type { Venue } from "../../api"
 import { Brand, Loading, Logout } from "../../components/Account"
@@ -23,15 +23,8 @@ function HallLayout() {
   if (!query.data) return <Loading query={query} />
   const { state } = query.data
   if (!state) {
-    const { pathname, search } = router.state.location
-    const next = pathname === "/live" || pathname === "/register" ? pathname : undefined
-    return (
-      <Navigate
-        to="/login"
-        search={{ next, edit: next === "/register" ? search.edit : undefined }}
-        replace
-      />
-    )
+    const next = router.state.location.pathname === "/live" ? "/live" : undefined
+    return <Navigate to="/login" search={{ next }} replace />
   }
   return <Hall key={state.eventId + state.me.id} state={state} offline={query.isError} />
 }
@@ -66,15 +59,6 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
             <Link to="/live" className="nav-link">
               <Radio size={17} />
               配信
-            </Link>
-            <Link
-              to="/register"
-              state={{ fromLive: onLivePage }}
-              className="nav-link"
-              activeOptions={{ includeSearch: false }}
-            >
-              <Plus size={17} />
-              登壇登録
             </Link>
           </nav>
           <div className="flex items-center gap-1.5 sm:gap-2.5">
