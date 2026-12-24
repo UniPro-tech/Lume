@@ -2,20 +2,14 @@ services:
   app:
     build:
       context: .
-      args:
-        RES_OPTIONS: ${RES_OPTIONS:-}
     init: true
     env_file: .env
     environment:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?.env に BETTER_AUTH_SECRET を設定してください}
       DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
       NODECG_URL: ${NODECG_URL:-http://nodecg:9090}
-      npm_config_store_dir: /home/node/.local/share/pnpm/store
     ports:
       - "127.0.0.1:5173:5173"
-    volumes:
-      - .:/app
-      - dependencies:/app/node_modules
     depends_on:
       db:
         condition: service_healthy
@@ -75,5 +69,4 @@ services:
       - "127.0.0.1:7882:7882/udp"
 
 volumes:
-  dependencies:
   database:
