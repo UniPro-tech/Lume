@@ -8,7 +8,10 @@ const env = template.replace(
 )
 
 try {
-  writeFileSync(new URL("../.env", import.meta.url), env, { flag: "wx", mode: 0o600 })
+  writeFileSync(new URL("../.env", import.meta.url), env, {
+    flag: "wx",
+    mode: 0o600,
+  })
   console.log(".env を作成しました。UniQUE の設定を記入してください。")
 } catch (error) {
   if (error.code !== "EEXIST") throw error
