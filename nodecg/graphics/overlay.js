@@ -1,52 +1,63 @@
-// コメントはログイン済みの親画面からのみ受け取る。Replicant には表示設定だけを保存する。
-const visible = window.nodecg.Replicant("showComments", { defaultValue: true })
 const layer = document.getElementById("comments")
-const lanes = Array(8).fill(0)
-let cursor = 0
-
-visible.on("change", (enabled) => {
-  window.parent.postMessage("lume:ready", location.origin)
-  if (enabled === true) return
-  layer.replaceChildren()
-  lanes.fill(0)
-})
+const lanes = []
 
 function scrollComment(comment) {
-  const now = performance.now()
-  // 同じ行では前のコメントの末尾を待ち、全行を一定速度で流す。
-  let lane = cursor
-  for (let i = 1; i < lanes.length; i++) {
-    const index = (cursor + i) % lanes.length
-    if (lanes[index] < lanes[lane]) lane = index
-  }
-  cursor = (lane + 1) % lanes.length
-  const delay = Math.max(0, lanes[lane] - now)
-  if (delay > 5000) return
-
+  const screen = window.innerWidth
+  if (!screen || !window.innerHeight) return
   const line = document.createElement("span")
   line.textContent = comment.body
-  if (comment.isHost) line.className = "host"
-  line.style.top = `${14 + lane * 10}%`
   layer.append(line)
 
-  const speed = Math.max(120, window.innerWidth / 6) / 1000
+  // 通常は4秒で通過。長文は速くなりすぎないように速度を制限する。
   const width = line.offsetWidth
-  lanes[lane] = now + delay + (width + 32) / speed
-  const distance = window.innerWidth + width
+  const distance = screen + width
+  const duration = Math.max(4000, (distance / screen) * 2000)
+  const speed = distance / duration
+  const height = line.offsetHeight
+  if (!height) {
+    line.remove()
+    return
+  }
+  const top = window.innerHeight * 0.14 // 大会名の下から流す
+  const count = Math.max(1, Math.floor((window.innerHeight - top) / height))
+  const now = performance.now()
+  let lane = 0
+  let start = Infinity
+  // 右端で前の末尾が入り、左端でも追いつかない行を上から探す。
+  for (let i = 0; i < count; i++) {
+    const prev = lanes[i]
+    const available = prev ? Math.max(now, prev.entered, prev.exited - screen / speed) : now
+    if (available < start) {
+      start = available
+      lane = i
+    }
+    if (start === now) break
+  }
+  const delay = start - now
+  if (delay > 5000) {
+    line.remove()
+    return
+  }
+  const gap = height / 2
+  lanes[lane] = { entered: start + (width + gap) / speed, exited: start + (distance + gap) / speed }
+  line.style.top = `${top + lane * height}px`
   const motion = line.animate(
     [{ transform: "translateX(0)" }, { transform: `translateX(-${distance}px)` }],
-    { delay, duration: distance / speed },
+    { delay, duration },
   )
   motion.onfinish = () => line.remove()
 }
 
-window.addEventListener("message", (event) => {
+window.addEventListener("message", async (event) => {
   if (
     event.origin !== location.origin ||
     event.source !== window.parent ||
     window === window.parent
   )
     return
-  if (visible.value !== true || event.data?.type !== "lume:comments") return
+  if (event.data?.type !== "lume:comments" || !Array.isArray(event.data.comments)) return
+  // フォントが切り替わっても列が重ならないよう、幅の計測前に必要な文字を読み込む。
+  const text = event.data.comments.map((comment) => comment.body).join("")
+  await document.fonts.load('800 1em "Noto Sans JP Variable"', text).catch(() => [])
   for (const comment of event.data.comments) scrollComment(comment)
 })

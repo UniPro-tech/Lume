@@ -4,6 +4,12 @@
   "private": true,
   "nodecg": {
     "compatibleRange": "^2.8.2",
+    "mount": [
+      {
+        "directory": "graphics",
+        "endpoint": "view"
+      }
+    ],
     "graphics": [
       {
         "file": "index.html",

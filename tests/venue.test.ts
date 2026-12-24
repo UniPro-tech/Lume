@@ -51,7 +51,44 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     expect(media.open).toHaveBeenCalledExactlyOnceWith(eventId)
     expect(media.close).not.toHaveBeenCalled()
     await api.join("b", eventId)
-    expect(media.ticket).toHaveBeenCalledWith(eventId, { id: "b", name: "視聴者", isHost: false })
+    expect(media.ticket).toHaveBeenCalledWith(eventId, "b")
+  })
+
+  it("公開画面では開催中だけ匿名で入室でき、発表中のタイトルと直近の弾幕だけを取得する", async () => {
+    await register("a", "発表 A")
+    await register("b", "発表 B")
+    const [{ id }] = (await state()).talks
+    await expect(api.join(null, eventId)).rejects.toThrow()
+    expect(media.ticket).not.toHaveBeenCalled()
+    expect(await api.readView()).toStrictEqual({
+      eventId,
+      eventName: "UniProject LT大会",
+      live: false,
+      lastTalkId: null,
+      talkTitle: null,
+    })
+    await run("host", { type: "open" })
+    await api.join(null, eventId)
+    expect(media.ticket).toHaveBeenCalledExactlyOnceWith(eventId, null)
+    await run("host", { type: "call", id })
+    expect((await api.readView()).talkTitle).toBeNull()
+    await run("a", { type: "start", id })
+    expect(await api.readView()).toMatchObject({ live: true, lastTalkId: id, talkTitle: "発表 A" })
+    await run("b", { type: "comment", body: "過去のコメント" })
+    await db.pool.query("update comment set created_at = now() - interval '1 minute'")
+    await run("host", { type: "comment", body: "開始" })
+    await run("b", { type: "comment", body: "拍手" })
+    expect(await api.readDanmaku(eventId)).toStrictEqual([
+      { id: expect.any(Number), body: "開始" },
+      { id: expect.any(Number), body: "拍手" },
+    ])
+    expect(await api.readComments(eventId)).toHaveLength(3)
+    expect(await api.readDanmaku(crypto.randomUUID())).toEqual([])
+    await run("a", { type: "finish", id })
+    expect(await api.readView()).toMatchObject({ lastTalkId: id, talkTitle: null })
+    await run("host", { type: "close" })
+    expect(await api.readDanmaku(eventId)).toEqual([])
+    await expect(api.join(null, eventId)).rejects.toThrow()
   })
 
   it("司会だけが開会前と開催中に大会名を変更でき、次回には引き継がない", async () => {
@@ -80,6 +117,9 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     await register("a", "1")
     await register("a", "2")
     const [first, second] = (await state()).talks
+    expect(first).not.toHaveProperty("userId")
+    expect(first.mine).toBe(false)
+    expect((await api.readVenue("a")).talks[0].mine).toBe(true)
     const id = first.id
     await expect(run("b", { type: "cancel", id })).rejects.toThrow()
     await expect(run("host", { type: "edit", id, fields: fields("他人") })).rejects.toThrow()
@@ -141,6 +181,23 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     expect((await state()).live).toBe(true)
   })
 
+  it("配信中に司会を解除しても登壇者の権限は発表終了まで維持する", async () => {
+    await register("a", "A")
+    const [{ id }] = (await state()).talks
+    await run("host", { type: "open" })
+    await api.setHost("a", true)
+    await run("a", { type: "call", id })
+    await run("a", { type: "start", id })
+    await api.setHost("a", false)
+    expect(media.update).toHaveBeenLastCalledWith(eventId, "a", false, true, true)
+    await expect(run("a", { type: "close" })).rejects.toThrow()
+    await run("a", { type: "finish", id })
+    expect(media.update).toHaveBeenLastCalledWith(eventId, "a", false, false, true)
+    vi.mocked(media.update).mockRejectedValueOnce(new Error("offline"))
+    await expect(api.setHost("a", true)).rejects.toThrow("offline")
+    expect((await api.readVenue("a")).me.isHost).toBe(false)
+  })
+
   it("投稿時のサーバー情報を使い、閉会後はユーザー・司会権限とセッションだけ残す", async () => {
     await db.pool.query(
       `insert into session (id, token, user_id, expires_at) values ('s','test','host',now() + interval '1 hour')`,
@@ -151,9 +208,18 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     await run("b", { type: "comment", body: "拍手" })
     await api.setHost("b", true)
     expect(media.update).toHaveBeenCalledWith(eventId, "b", true, false, true)
-    expect(await api.readComments(eventId)).toMatchObject([
-      { userId: "host", author: "司会者", isHost: true, body: "開始" },
-      { userId: "b", author: "視聴者", isHost: false, body: "拍手" },
+    const history = await api.readComments(eventId)
+    expect(history).toMatchObject([
+      { author: "司会者", isHost: true, body: "開始" },
+      { author: "視聴者", isHost: false, body: "拍手" },
+    ])
+    expect(history[0]).not.toHaveProperty("userId")
+    expect(await api.readComments(eventId, history[0].id)).toEqual([history[1]])
+    expect(await api.readComments(eventId, history[1].id)).toEqual([])
+    expect(await api.readComments(crypto.randomUUID(), history[0].id)).toEqual([])
+    expect((await db.pool.query("select user_id from comment order by id")).rows).toEqual([
+      { user_id: "host" },
+      { user_id: "b" },
     ])
     await run("host", { type: "close" })
     expect(media.close).toHaveBeenCalledWith(eventId)

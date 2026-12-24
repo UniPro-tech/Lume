@@ -1,11 +1,14 @@
 import { MessageCircle, Send } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useActions, useComments } from "../hooks/useVenue"
+import { COMMENT_LIMIT, commentBody } from "../model"
 
 export function Comments({ eventId }: { eventId: string }) {
   const { data, isError } = useComments(eventId)
   const { run, busy, error } = useActions(eventId)
   const [text, setText] = useState("")
+  const body = commentBody.safeParse(text)
+  const message = !body.success && text.trim() ? body.error.issues[0].message : error
   const log = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   useEffect(() => {
@@ -47,20 +50,23 @@ export function Comments({ eventId }: { eventId: string }) {
           </article>
         ))}
       </div>
-      {error && <p role="alert">{error}</p>}
+      {message && <p role="alert">{message}</p>}
+      <p className="px-3.5 pb-2 text-xs text-muted">
+        コメント本文はログイン不要の視聴画面にも流れます。
+      </p>
       <form
         className="flex items-center gap-2 border-t border-line p-3.5"
         onSubmit={async (event) => {
           event.preventDefault()
-          if (!text.trim() || busy) return
+          if (!body.success || busy) return
           follow.current = true
-          if (await run({ type: "comment", body: text })) setText("")
+          if (await run({ type: "comment", body: body.data })) setText("")
         }}
       >
         <input
           aria-label="コメント"
           placeholder="コメントを入力"
-          maxLength={500}
+          maxLength={COMMENT_LIMIT}
           disabled={busy}
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -69,7 +75,7 @@ export function Comments({ eventId }: { eventId: string }) {
           type="submit"
           className="btn-primary size-10.5 shrink-0"
           aria-label="送信"
-          disabled={busy || !text.trim()}
+          disabled={busy || !body.success}
         >
           <Send size={18} />
         </button>

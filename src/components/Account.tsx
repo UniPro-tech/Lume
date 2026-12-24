@@ -1,7 +1,7 @@
+import { Link } from "@tanstack/react-router"
 import { createAuthClient } from "better-auth/react"
-import { ArrowRight, LogOut } from "lucide-react"
+import { ArrowRight, LogOut, MonitorPlay } from "lucide-react"
 import { useState } from "react"
-import type { useVenue } from "../hooks/useVenue"
 
 const auth = createAuthClient()
 
@@ -14,7 +14,7 @@ export function Brand() {
   )
 }
 
-export function Loading({ query }: { query: ReturnType<typeof useVenue> }) {
+export function Loading({ query }: { query: { isError: boolean; refetch: () => void } }) {
   return (
     <main className="grid min-h-svh content-center justify-items-center gap-3">
       <Brand />
@@ -86,6 +86,13 @@ export function Login({ configured, callbackURL }: { configured: boolean; callba
             ログインに失敗しました。UniQUEの設定をご確認ください。
           </p>
         )}
+        <Link
+          to="/view"
+          className="mt-6 inline-flex items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline"
+        >
+          <MonitorPlay size={18} />
+          ログインせずに視聴する
+        </Link>
       </main>
       <footer className="p-6 text-center text-xs tracking-[0.07em] text-[#817f77]">
         LIGHT up every TALK.

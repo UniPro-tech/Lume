@@ -1,4 +1,10 @@
+import { createHash } from "node:crypto"
 import { AccessToken, RoomServiceClient, ServerError, TrackSource } from "livekit-server-sdk"
+
+// 同じ Room の視聴者にも見えるため、会員 ID と表示名は LiveKit に渡さない。
+export function participantIdentity(eventId: string, userId: string) {
+  return createHash("sha256").update(`${eventId}:${userId}`).digest("base64url")
+}
 
 export function permissions(host: boolean, presenting: boolean) {
   const sources: TrackSource[] = []
@@ -39,20 +45,20 @@ export const media = {
   },
   update(eventId: string, userId: string, host: boolean, presenting: boolean, optional = false) {
     return allowAbsent(
-      rooms().updateParticipant(eventId, userId, {
+      rooms().updateParticipant(eventId, participantIdentity(eventId, userId), {
         permission: permissions(host, presenting),
       }),
       optional,
     )
   },
-  async ticket(eventId: string, actor: { id: string; name: string; viewOnly?: boolean }) {
+  async ticket(eventId: string, userId: string | null) {
     const url = process.env.LIVEKIT_WS_URL
     if (!url) throw new Error("LIVEKIT_WS_URL is missing")
     // auto_create を無効にしているため、空室で消えた Room も入室時に再作成する。
     await media.open(eventId)
     const token = new AccessToken(process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET, {
-      identity: actor.id,
-      name: actor.name,
+      identity:
+        userId === null ? `view:${crypto.randomUUID()}` : participantIdentity(eventId, userId),
       ttl: 60,
     })
     // 入室用 JWT に登壇権限を残さず、接続後にサーバーから最新の権限を付与する。
@@ -60,7 +66,7 @@ export const media = {
       room: eventId,
       roomJoin: true,
       ...permissions(false, false),
-      canPublishData: !actor.viewOnly,
+      canPublishData: userId !== null,
     })
     return { token: await token.toJwt(), url }
   },

@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, max } from "drizzle-orm"
+import { and, eq, gt, gte, max, sql } from "drizzle-orm"
 import { type Command, DEFAULT_EVENT_NAME, isPending } from "../model"
 import { db } from "./db"
 import { media } from "./livekit"
@@ -25,7 +25,15 @@ export function readVenue(userId: string) {
       const [state] = await tx.select().from(venue)
       const me = await member(tx, userId)
       const list = await tx
-        .select({ ...getTableColumns(talks), speaker: user.name })
+        .select({
+          id: talks.id,
+          title: talks.title,
+          description: talks.description,
+          link: talks.link,
+          status: talks.status,
+          speaker: user.name,
+          mine: sql<boolean>`${talks.userId} = ${userId}`,
+        })
         .from(talks)
         .innerJoin(user, eq(user.id, talks.userId))
         .orderBy(talks.position)
@@ -35,11 +43,42 @@ export function readVenue(userId: string) {
   )
 }
 
-export function readComments(eventId: string) {
+export function readComments(eventId: string, afterId = 0) {
   return db
-    .select({ ...getTableColumns(comments) })
+    .select({
+      id: comments.id,
+      author: comments.author,
+      isHost: comments.isHost,
+      body: comments.body,
+      createdAt: comments.createdAt,
+    })
     .from(comments)
     .innerJoin(venue, and(eq(venue.eventId, eventId), eq(venue.live, true)))
+    .where(gt(comments.id, afterId))
+    .orderBy(comments.id)
+}
+
+// 公開画面には会員情報や登壇リストを返さない。
+export async function readView() {
+  const [state] = await db
+    .select({
+      eventId: venue.eventId,
+      eventName: venue.eventName,
+      live: venue.live,
+      lastTalkId: venue.lastTalkId,
+      talkTitle: talks.title,
+    })
+    .from(venue)
+    .leftJoin(talks, and(eq(talks.id, venue.lastTalkId), eq(talks.status, "presenting")))
+  return state
+}
+
+export function readDanmaku(eventId: string) {
+  return db
+    .select({ id: comments.id, body: comments.body })
+    .from(comments)
+    .innerJoin(venue, and(eq(venue.eventId, eventId), eq(venue.live, true)))
+    .where(gte(comments.createdAt, sql`now() - interval '10 seconds'`))
     .orderBy(comments.id)
 }
 
@@ -50,36 +89,39 @@ async function lockVenue(tx: Transaction, expected?: string) {
   return state
 }
 
-export function join(userId: string, eventId: string, viewOnly = false) {
+export function join(userId: string | null, eventId: string) {
   return db.transaction(async (tx) => {
     const state = await lockVenue(tx, eventId)
     requireCondition(state.live, "開催前は入室できません")
-    const actor = await member(tx, userId)
-    // 同一アカウントの登壇用タブと衝突させず、権限更新の対象からも外す。
-    if (viewOnly) {
-      return media.ticket(eventId, {
-        id: `view:${crypto.randomUUID()}`,
-        name: actor.name,
-        viewOnly: true,
-      })
-    }
-    return media.ticket(eventId, actor)
+    if (userId !== null) await member(tx, userId)
+    return media.ticket(eventId, userId)
   })
 }
 
-async function syncPermissions(tx: Transaction, eventId: string, userId: string, optional = false) {
-  const actor = await member(tx, userId)
-  const [active] = await tx.select().from(talks).where(eq(talks.status, "presenting"))
-  await media.update(eventId, actor.id, actor.isHost, active?.userId === actor.id, optional)
+async function syncPermissions(
+  tx: Transaction,
+  eventId: string,
+  actor: Awaited<ReturnType<typeof member>>,
+  optional = false,
+) {
+  const [active] = await tx
+    .select({ id: talks.id })
+    .from(talks)
+    .where(and(eq(talks.status, "presenting"), eq(talks.userId, actor.id)))
+  await media.update(eventId, actor.id, actor.isHost, Boolean(active), optional)
 }
 
 // CLI 専用。接続中の参加者にも変更を適用する。
 export function setHost(userId: string, isHost: boolean) {
   return db.transaction(async (tx) => {
     const state = await lockVenue(tx)
-    const actor = await member(tx, userId)
-    await tx.update(user).set({ isHost }).where(eq(user.id, userId))
-    if (state.live) await syncPermissions(tx, state.eventId, userId, true)
+    const [actor] = await tx
+      .update(user)
+      .set({ isHost })
+      .where(eq(user.id, userId))
+      .returning(profile)
+    requireCondition(actor, "指定したユーザーが見つかりません")
+    if (state.live) await syncPermissions(tx, state.eventId, actor, true)
     return actor.name
   })
 }
@@ -115,7 +157,7 @@ export function execute(userId: string, { eventId, operation: op }: Command) {
         return
       case "sync":
         requireCondition(state.live, changed)
-        await syncPermissions(tx, eventId, userId)
+        await syncPermissions(tx, eventId, actor)
         return
       case "comment":
         requireCondition(state.live, changed)
@@ -133,7 +175,15 @@ export function execute(userId: string, { eventId, operation: op }: Command) {
       }
     }
 
-    const list = await tx.select().from(talks).orderBy(talks.position)
+    const list = await tx
+      .select({
+        id: talks.id,
+        userId: talks.userId,
+        position: talks.position,
+        status: talks.status,
+      })
+      .from(talks)
+      .orderBy(talks.position)
     const talk = list.find((item) => item.id === op.id)
     requireCondition(talk, changed)
     const mine = talk.userId === userId

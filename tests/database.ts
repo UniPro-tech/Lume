@@ -11,13 +11,22 @@ export async function temporaryDatabase() {
   const admin = new Client({ connectionString: url.href })
   const name = `lume_test_${randomUUID().replaceAll("-", "")}`
   await admin.connect()
-  await admin.query(`create database "${name}"`)
+  try {
+    await admin.query(`create database "${name}"`)
+  } catch (error) {
+    await admin.end()
+    throw error
+  }
   url.pathname = `/${name}`
   const pool = new Pool({ connectionString: url.href })
   async function close() {
-    await pool.end()
-    await admin.query(`drop database "${name}" with (force)`)
-    await admin.end()
+    try {
+      await pool.end()
+      // pool.end() 直後に切断処理中の接続が残ることがあるため、強制切断しない。
+      await admin.query(`drop database "${name}"`)
+    } finally {
+      await admin.end()
+    }
   }
   try {
     await migrate(drizzle(pool), { migrationsFolder: "drizzle" })

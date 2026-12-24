@@ -2,26 +2,45 @@ import { z } from "zod"
 
 export const DEFAULT_EVENT_NAME = "UniProject LT大会"
 export const EVENT_NAME_LIMIT = 80
-export const eventName = z
-  .string()
-  .trim()
-  .min(1, "大会名を入力してください")
-  .max(EVENT_NAME_LIMIT, `大会名は${EVENT_NAME_LIMIT}文字以内で入力してください`)
-  .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, "大会名は1行で入力してください")
+export const TITLE_LIMIT = 120
+export const DESCRIPTION_LIMIT = 2000
+export const LINK_LIMIT = 2048
+export const COMMENT_LIMIT = 500
+
+function singleLine(label: string, limit: number) {
+  return z
+    .string()
+    .trim()
+    .min(1, `${label}を入力してください`)
+    .max(limit, `${label}は${limit}文字以内で入力してください`)
+    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, `${label}は1行で入力してください`)
+}
+
+export const eventName = singleLine("大会名", EVENT_NAME_LIMIT)
+export const commentBody = singleLine("コメント", COMMENT_LIMIT)
+
+function isWebLink(value: string) {
+  if (value === "") return true
+  if (!/^https?:\/\/[^/?#]/i.test(value) || /[\s\p{Cc}\\]/u.test(value)) return false
+  const url = URL.parse(value)
+  return url !== null && !url.username && !url.password
+}
 
 export const talkFields = z.strictObject({
-  title: z.string().trim().min(1, "タイトルを入力してください").max(120),
-  description: z.string().trim().max(2000),
-  link: z.union(
-    [
-      z.literal(""),
-      z
-        .url({ protocol: /^https?$/i })
-        .max(2048)
-        .refine((value) => /^https?:\/\//i.test(value)),
-    ],
-    { error: "関連リンクは http:// または https:// で始まるURLにしてください" },
-  ),
+  title: singleLine("タイトル", TITLE_LIMIT),
+  description: z
+    .string()
+    .trim()
+    .max(DESCRIPTION_LIMIT, `概要は${DESCRIPTION_LIMIT}文字以内で入力してください`)
+    .refine((value) => !value.includes("\0"), "概要に使用できない文字が含まれています"),
+  link: z
+    .string()
+    .trim()
+    .max(LINK_LIMIT, `関連リンクは${LINK_LIMIT}文字以内で入力してください`)
+    .refine(
+      isWebLink,
+      "関連リンクには認証情報を含まない HTTP または HTTPS の URL を入力してください",
+    ),
 })
 export type TalkFields = z.infer<typeof talkFields>
 
@@ -38,12 +57,12 @@ export const operation = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("uncall"), id }),
   z.strictObject({ type: z.literal("start"), id }),
   z.strictObject({ type: z.literal("finish"), id }),
-  z.strictObject({ type: z.literal("comment"), body: z.string().trim().min(1).max(500) }),
+  z.strictObject({ type: z.literal("comment"), body: commentBody }),
   z.strictObject({ type: z.literal("sync") }),
 ])
 export type Operation = z.infer<typeof operation>
 export const eventInput = z.strictObject({ eventId: id })
-export const ticketInput = eventInput.extend({ viewOnly: z.boolean().optional() })
+export const commentsInput = eventInput.extend({ afterId: z.int32().nonnegative().optional() })
 export const commandInput = eventInput.extend({ operation })
 export type Command = z.infer<typeof commandInput>
 

@@ -10,15 +10,15 @@ body {
   left: 100%;
   white-space: nowrap;
   font:
-    800 clamp(18px, min(3.4vw, 5.5vh), 84px) / 1.25 "Noto Sans JP",
+    800 clamp(18px, min(3.6vw, 5.6vh), 84px) / 1.2 Arial,
+    "Noto Sans JP Variable",
+    "Hiragino Sans",
+    "Noto Sans JP",
     "Yu Gothic",
+    Meiryo,
     sans-serif;
   color: #fff;
-  text-shadow: 0 2px 4px #000b;
-  -webkit-text-stroke: 0.1em #14120f;
+  text-shadow: 0 0.045em 0.04em #000b;
+  -webkit-text-stroke: 0.09em #000;
   paint-order: stroke fill;
-}
-
-#comments .host {
-  color: #ffda47;
 }

@@ -2,7 +2,7 @@ import { createFileRoute, Link, useLocation } from "@tanstack/react-router"
 import { useState } from "react"
 import { z } from "zod"
 import { useHall } from "../../hooks/useVenue"
-import { isPending, talkFields } from "../../model"
+import { DESCRIPTION_LIMIT, isPending, LINK_LIMIT, TITLE_LIMIT, talkFields } from "../../model"
 
 export const Route = createFileRoute("/_hall/register")({
   validateSearch: z.object({ edit: z.string().optional().catch("") }),
@@ -16,7 +16,7 @@ function RegisterPage() {
   const back = useLocation({ select: (location) => (location.state.fromLive ? "/live" : "/venue") })
   const [message, setMessage] = useState("")
   const talk = state.talks.find((item) => item.id === edit)
-  if (edit !== undefined && (!talk || talk.userId !== state.me.id || !isPending(talk.status))) {
+  if (edit !== undefined && (!talk?.mine || !isPending(talk.status))) {
     return (
       <section className="panel grid justify-items-center gap-4 p-8">
         <p>この登壇登録は編集できません。</p>
@@ -51,7 +51,7 @@ function RegisterPage() {
             className="font-normal"
             name="title"
             required
-            maxLength={120}
+            maxLength={TITLE_LIMIT}
             defaultValue={talk?.title}
           />
         </label>
@@ -63,7 +63,7 @@ function RegisterPage() {
             className="font-normal"
             rows={4}
             name="description"
-            maxLength={2000}
+            maxLength={DESCRIPTION_LIMIT}
             defaultValue={talk?.description}
           />
         </label>
@@ -75,7 +75,7 @@ function RegisterPage() {
             className="font-normal"
             name="link"
             type="url"
-            maxLength={2048}
+            maxLength={LINK_LIMIT}
             placeholder="https://"
             defaultValue={talk?.link}
           />

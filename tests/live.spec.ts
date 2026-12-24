@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto"
 import { once } from "node:events"
 import { expect, type Page, test } from "@playwright/test"
 import { RoomServiceClient, TrackSource } from "livekit-server-sdk"
+import { participantIdentity } from "../src/server/livekit"
 import { temporaryDatabase } from "./database"
 import { startProvider } from "./oidc"
 
@@ -15,9 +16,7 @@ async function login(page: Page, user: string, path = "/") {
   await button(page, "UniQUEでログイン").click()
   await link(page, user).click()
   await expect(page).toHaveURL(path === "/" ? "/venue" : path)
-  if (path !== "/view") {
-    await expect(page.getByRole("banner").getByText(user, { exact: true })).toBeVisible()
-  }
+  await expect(page.getByRole("banner").getByText(user, { exact: true })).toBeVisible()
 }
 
 async function register(page: Page, title: string) {
@@ -60,7 +59,8 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       },
     },
   )
-  const [host, speaker, guest] = await Promise.all([
+  const [host, speaker, guest, view] = await Promise.all([
+    browser.newPage(),
     browser.newPage(),
     browser.newPage(),
     browser.newPage(),
@@ -77,10 +77,14 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       )
       .toBe(true)
     await login(host, "host")
+    // Better Auth のアカウント管理 API は、ログイン後も一般公開しない。
+    expect((await host.request.get("/api/auth/list-accounts")).status()).toBe(404)
+    expect((await host.request.post("/api/auth/update-user", { data: {} })).status()).toBe(404)
     await host.goto("/login?next=https%3A%2F%2Fexample.invalid")
     await expect(host).toHaveURL("/venue")
     const hostId = (await database.pool.query('select id from "user" where name = $1', ["host"]))
       .rows[0].id
+    const hostIdentity = participantIdentity(eventId, hostId)
     execFileSync(process.execPath, ["--import", "tsx", "scripts/host.ts", "grant", hostId], {
       env: { ...process.env, DATABASE_URL: database.url },
     })
@@ -117,6 +121,16 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     }
     await expect(button(guest, "マイクをオン")).toHaveCount(0)
     await button(host, "指名する").click()
+    await button(speaker, "マイクを確認").click()
+    await expect(speaker.getByRole("meter")).toBeVisible()
+    await button(speaker, "確認を停止").click()
+    await expect(speaker.getByRole("meter")).toHaveCount(0)
+    await button(speaker, "画面を確認").click()
+    await expect(speaker.locator("video")).toBeVisible()
+    await button(host, "指名解除").click()
+    await expect(speaker.locator("video")).toHaveCount(0)
+    await expect(button(speaker, "発表を開始")).toHaveCount(0)
+    await button(host, "指名する").click()
     await button(speaker, "画面を確認").click()
     await expect(speaker.locator("video")).toBeVisible()
     await button(speaker, "マイクを確認").click()
@@ -129,7 +143,9 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     for (const participant of participants) {
       expect(participant.tracks).toHaveLength(0)
       expect(participant.permission?.canPublishData).toBe(true)
-      expect(participant.permission?.canPublish).toBe(participant.name === "host")
+      expect(participant.name).toBe("")
+      expect(participant.identity).not.toBe(hostId)
+      expect(participant.permission?.canPublish).toBe(participant.identity === hostIdentity)
     }
     await button(speaker, "発表を開始").click()
     await expect
@@ -164,15 +180,38 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(guest.getByRole("article")).toContainText("司会")
     await expect(guest.getByRole("article")).toContainText("ようこそ！")
 
-    // 司会が別タブで視聴専用画面を開いても、司会用の接続は残る。
-    const opened = host.context().waitForEvent("page")
-    await link(host, "配信画面だけを開く").click()
-    const view = await opened
+    // ログインセッションを持たない別のブラウザから直接視聴する。
+    await expect(link(host, "配信画面だけを開く")).toHaveAttribute("href", "/view")
+    // 新着を受信するまでグラフィックの読み込みを遅らせる。
+    await view.route(
+      "**/bundles/lume/view/overlay.js",
+      async (route) => {
+        await view.waitForResponse(
+          async (response) =>
+            response.url().includes("/_serverFn/") &&
+            (await response.text()).includes("loading-LT"),
+          { timeout: 12_000 },
+        )
+        await route.continue()
+      },
+      { times: 1 },
+    )
+    await view.goto("/view", { waitUntil: "domcontentloaded" })
     await expect(view).toHaveURL("/view")
     await expect(view.getByRole("heading", { level: 1 })).toHaveText("第2回 冬のLT大会")
     await expect(view.getByRole("navigation")).toHaveCount(0)
     await expect(view.getByRole("textbox")).toHaveCount(0)
     await expect(button(view, "大会を終了")).toHaveCount(0)
+    const anonymousPost = await view.evaluate(
+      async ({ modulePath, eventId }) => {
+        const api: typeof import("../src/api") = await import(modulePath)
+        return api.runCommand({
+          data: { eventId, operation: { type: "comment", body: "未ログイン" } },
+        })
+      },
+      { modulePath: "/src/api.ts", eventId },
+    )
+    expect(anonymousPost.error).toBe("ログインし直してください")
     await expect
       .poll(() => view.locator("video").evaluate((v: HTMLVideoElement) => v.videoWidth))
       .toBeGreaterThan(0)
@@ -189,7 +228,13 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       canSubscribe: true,
     })
     const overlay = view.frameLocator('iframe[title="弾幕"]')
+    await expect(view.locator("iframe")).toBeAttached()
+    // 初回の履歴は流さず、グラフィックの準備中に受信した新着は1回だけ流す。
+    await guest.getByLabel("コメント", { exact: true }).fill("loading-LT")
+    await button(guest, "送信").click()
     await expect(view.locator("iframe")).toBeVisible()
+    await expect(overlay.getByText("loading-LT")).toHaveCount(1)
+    await expect(overlay.locator('script[src*="socket"]')).toHaveCount(0)
     await expect(overlay.getByText("ようこそ！")).toHaveCount(0)
     await renameEvent(host, "冬のLT大会 スペシャル")
     await expect(view.getByRole("heading", { level: 1 })).toHaveText("冬のLT大会 スペシャル")
@@ -198,8 +243,18 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await guest.getByLabel("コメント", { exact: true }).fill("すごい！ <b>LT</b>")
     await button(guest, "送信").click()
     const line = overlay.getByText("楽しい！")
-    await expect(line).toBeVisible()
-    await expect(overlay.getByText("すごい！ <b>LT</b>")).toBeVisible()
+    for (const comment of [line, overlay.getByText("すごい！ <b>LT</b>")]) {
+      await expect(comment).toBeVisible()
+      await expect(comment).toHaveCSS("color", "rgb(255, 255, 255)")
+      await expect(comment).toHaveCSS("-webkit-text-stroke-color", "rgb(0, 0, 0)")
+    }
+    expect(
+      await line.evaluate(() =>
+        Array.from(document.fonts).some(
+          (font) => font.family.includes("Noto Sans JP Variable") && font.status === "loaded",
+        ),
+      ),
+    ).toBe(true)
     await expect.poll(() => line.evaluate((el) => el.getBoundingClientRect().x)).toBeLessThan(900)
     await view.screenshot({ path: test.info().outputPath("view.png") })
     await guest.setViewportSize({ width: 390, height: 844 })
@@ -222,6 +277,26 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     const bursts = speaker.getByTestId("reaction-burst")
     await expect(bursts.first()).toHaveAttribute("alt", "👏")
     await expect(bursts).toHaveCount(0)
+    // 司会の別タブも独立した受信専用接続になり、元の司会用接続を維持する。
+    const opened = host.context().waitForEvent("page")
+    await link(host, "配信画面だけを開く").click()
+    const secondView = await opened
+    try {
+      await expect(secondView).toHaveURL("/view")
+      await expect(secondView.locator("video")).toBeVisible()
+      await expect(audience).toHaveText("5人")
+      const views = (await rooms.listParticipants(eventId)).filter((p) =>
+        p.identity.startsWith("view:"),
+      )
+      expect(views).toHaveLength(2)
+      for (const participant of views) {
+        expect(participant.permission?.canPublish).toBe(false)
+        expect(participant.permission?.canPublishData).toBe(false)
+      }
+    } finally {
+      await secondView.close()
+    }
+    await expect(audience).toHaveText("4人")
     await button(speaker, "共有を停止").click()
     await expect(guest.locator("video")).toHaveCount(0)
     await expect(button(speaker, "発表を終了")).toBeVisible()
@@ -240,7 +315,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(guest.locator("video")).toHaveCount(0)
     await expect(guest.locator("audio")).toHaveCount(1)
     await expect(button(host, "司会マイクをオフ")).toBeVisible()
-    const moderator = await rooms.getParticipant(eventId, hostId)
+    const moderator = await rooms.getParticipant(eventId, hostIdentity)
     expect(moderator.permission?.canPublishSources).toEqual([TrackSource.MICROPHONE])
     await button(host, "司会マイクをオフ").click()
     await expect(guest.locator("audio")).toHaveCount(0)
@@ -277,7 +352,9 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     expect(await rooms.listRooms([eventId])).toHaveLength(0)
     await button(host, "大会を開始").click()
     await expect(view.getByText("次の発表を待っています")).toBeVisible()
-    await view.close()
+    await view.goto("/live")
+    await expect(view).toHaveURL(/\/login\?next=/)
+    await expect(button(view, "UniQUEでログイン")).toBeVisible()
     await expect(host.getByText("コメントはまだありません")).toBeVisible()
     host.once("dialog", (dialog) => dialog.accept())
     await button(host, "大会を終了").click()
@@ -285,10 +362,11 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await button(host, "ログアウト").click()
     await expect(host).toHaveURL("/login")
     await expect(button(host, "UniQUEでログイン")).toBeVisible()
-    await login(host, "host", "/view")
+    await link(host, "ログインせずに視聴する").click()
+    await expect(host).toHaveURL("/view")
     await expect(host.getByText("配信開始をお待ちください")).toBeVisible()
   } finally {
-    await Promise.all([host, speaker, guest].map((page) => page.close()))
+    await Promise.all([host, speaker, guest, view].map((page) => page.close()))
     if (app.exitCode === null && app.signalCode === null) {
       const exited = once(app, "exit")
       app.kill()

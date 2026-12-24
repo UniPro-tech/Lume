@@ -1,27 +1,34 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { ConnectionState, Room, RoomEvent, Track } from "livekit-client"
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
-import { getTicket, runCommand } from "../api"
+import { getTicket, getViewTicket, runCommand } from "../api"
 
 export function useRoom(eventId: string, { viewOnly = false } = {}) {
   const [room] = useState(() => new Room())
   const [joining, setJoining] = useState(viewOnly)
   const [error, setError] = useState("")
-  const alive = useRef(false)
+  const connection = useRef<AbortController | null>(null)
   const client = useQueryClient()
   const [, refresh] = useReducer((n) => n + 1, 0)
 
   const sync = useCallback(async () => {
+    const signal = connection.current?.signal
+    if (!signal || signal.aborted) return
+    if (viewOnly) {
+      await client.invalidateQueries({ queryKey: ["view"] })
+      return
+    }
     try {
-      if (!viewOnly) {
-        const result = await runCommand({ data: { eventId, operation: { type: "sync" } } })
-        if (result.error) throw new Error(result.error)
-      }
+      const result = await runCommand({ data: { eventId, operation: { type: "sync" } }, signal })
+      if (signal.aborted) return
+      if (result.error) throw new Error(result.error)
       setError("")
     } catch {
+      if (signal.aborted) return
       setError("配信権限を取得できませんでした。再入室してください。")
       await room.disconnect()
-    } finally {
+    }
+    if (!signal.aborted) {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["venue"] }),
         client.invalidateQueries({ queryKey: ["comments", eventId] }),
@@ -30,7 +37,6 @@ export function useRoom(eventId: string, { viewOnly = false } = {}) {
   }, [client, room, eventId, viewOnly])
 
   useEffect(() => {
-    alive.current = true
     const events = [
       RoomEvent.ConnectionStateChanged,
       RoomEvent.TrackSubscribed,
@@ -47,7 +53,7 @@ export function useRoom(eventId: string, { viewOnly = false } = {}) {
     for (const event of events) room.on(event, refresh)
     room.on(RoomEvent.Reconnected, sync)
     return () => {
-      alive.current = false
+      connection.current?.abort()
       for (const event of events) room.off(event, refresh)
       room.off(RoomEvent.Reconnected, sync)
       void room.disconnect()
@@ -55,19 +61,24 @@ export function useRoom(eventId: string, { viewOnly = false } = {}) {
   }, [room, sync])
 
   const connect = useCallback(async () => {
+    // 以前の入室処理の失敗で、再入室後の接続を切断しない。
+    connection.current?.abort()
+    connection.current = new AbortController()
+    const { signal } = connection.current
     setJoining(true)
     setError("")
     try {
-      const { token, url } = await getTicket({ data: { eventId, viewOnly } })
-      if (!alive.current) return
+      const issueTicket = viewOnly ? getViewTicket : getTicket
+      const { token, url } = await issueTicket({ data: { eventId }, signal })
+      if (signal.aborted) return
       await room.connect(url, token)
-      if (!alive.current) return await room.disconnect()
-      await sync()
+      if (!signal.aborted) await sync()
     } catch {
-      await room.disconnect()
+      if (signal.aborted) return
       setError("配信に接続できません。大会の状態とLiveKitの接続先をご確認ください。")
+      await room.disconnect()
     } finally {
-      setJoining(false)
+      if (!signal.aborted) setJoining(false)
     }
   }, [eventId, room, sync, viewOnly])
 

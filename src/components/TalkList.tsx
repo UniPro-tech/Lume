@@ -28,8 +28,7 @@ export function TalkList({ state, actions }: { state: Venue; actions: Actions })
       )}
       <ol className="divide-y divide-line">
         {talks.map((talk, index) => {
-          const { id, title, speaker, status, link, description } = talk
-          const mine = talk.userId === me.id
+          const { id, title, speaker, status, link, description, mine } = talk
           const pending = isPending(status)
           const called = status === "called"
           return (

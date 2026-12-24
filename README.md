@@ -4,15 +4,15 @@ Lume（/lumɛ/）は、デジタル創作サークル UniProject のための小
 
 ## ローカルで起動する
 
-Docker と Docker Compose v2 以降が必要です。Node.js と pnpm はコンテナ内で動きます。
+Docker と Docker Compose v2 以降が必要です。Node.js と pnpm はコンテナ内で動きます。初回は次のコマンドで `.env` を作成します。Better Auth と LiveKit の秘密値は別々に生成されます。
 
 ```sh
-cp .env.example .env
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app node:24-bookworm-slim node scripts/init-env.mjs
 # .env に UniQUE の設定を記入
 docker compose up --build
 ```
 
-既に `.env` がある場合は上書きせず、不足している項目だけ補ってください。起動時に依存関係の確認とマイグレーションを実行します。ソースの変更は Vite の HMR で反映されます。UniQUE 未設定でもログイン画面までは開けます。
+ホストに Node.js 24 があれば `node scripts/init-env.mjs` でも作成できます。既に `.env` がある場合は作成コマンドを省き、不足している項目だけ補ってください。スクリプトは既存のファイルを上書きしません。起動時に依存関係の確認とマイグレーションを実行します。ソースの変更は Vite の HMR で反映されます。UniQUE 未設定でもログイン画面と視聴専用画面を開けます。
 
 ```sh
 docker compose logs -f app
@@ -23,7 +23,7 @@ PostgreSQL のデータは名前付きボリュームに残ります。`.env` �
 
 ## 画面と URL
 
-[トップページ](http://localhost:5173/) からはログイン済みなら会場、未ログインならログイン画面に移動します。各画面の URL は毎回同じです。配信や登壇登録のリンクを直接開いた場合は、ログイン後にその画面へ戻ります。
+[トップページ](http://localhost:5173/) からはログイン済みなら会場、未ログインならログイン画面に移動します。各画面の URL は毎回同じです。視聴専用の `/view` はログイン不要です。`/venue`、`/live`、`/register` を直接開いた場合は、ログイン後にその画面へ戻ります。
 
 | 画面     | URL                                           | できること                                                                        |
 | -------- | --------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -31,7 +31,7 @@ PostgreSQL のデータは名前付きボリュームに残ります。`.env` �
 | 会場     | [`/venue`](http://localhost:5173/venue)       | 大会情報と登壇リストの確認・管理                                                  |
 | 配信     | [`/live`](http://localhost:5173/live)         | 開催前の待機、配信への参加、発表・進行、コメント・リアクション                    |
 | 登壇登録 | [`/register`](http://localhost:5173/register) | 新規登録。自分の未発表の登録は登壇リストの鉛筆から `/register?edit=登録ID` で編集 |
-| 視聴専用 | [`/view`](http://localhost:5173/view)         | 映像・音声、大会名、コメントの弾幕とリアクションを全画面で表示                    |
+| 視聴専用 | [`/view`](http://localhost:5173/view)         | ログイン不要。映像・音声、大会名、コメントの弾幕とリアクションを全画面で表示      |
 
 配信参加中に上部のナビゲーションで会場や登壇登録へ移動しても音声・画面共有は継続します。配信状態はページ上部で確認できます。切断するには「退室」を押してください。ブラウザを再読み込みした場合は「配信」から再入室してください。
 
@@ -58,10 +58,10 @@ PostgreSQL のデータは名前付きボリュームに残ります。`.env` �
 | `LIVEKIT_WS_URL`                        | ブラウザ用の接続先 `ws://127.0.0.1:7880`                                                                                             |
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit と app が共有する API キーと秘密値                                                                                           |
 | `LIVEKIT_NODE_IP`                       | WebRTC の ICE 候補として通知するホストの IP。ローカルでは `127.0.0.1`                                                                |
-| `NODECG_URL`                            | Vite から NodeCG への内部接続先。Compose では既定で `http://nodecg:9090`                                                             |
+| `NODECG_URL`                            | アプリから NodeCG への内部接続先。Compose では既定で `http://nodecg:9090`                                                            |
 | `RES_OPTIONS`                           | 任意。Docker 内で DNS がタイムアウトする場合は `use-vc` で TCP を試せます                                                            |
 
-サンプル値はローカル開発専用です。実際のアカウントを使う際は `BETTER_AUTH_SECRET` と `LIVEKIT_API_SECRET` をそれぞれ別のランダム値に置き換えてください。例えば `docker run --rm node:24-bookworm-slim node -p 'require("node:crypto").randomBytes(32).toString("hex")'` を 2 回実行して生成できます。`.env` は Git 管理外です。
+`.env` は Git 管理外です。手動で作成する場合や旧サンプルの秘密値を使っている場合は、`BETTER_AUTH_SECRET` と `LIVEKIT_API_SECRET` にそれぞれ別のランダム値を設定してください。例えば `docker run --rm node:24-bookworm-slim node -p 'require("node:crypto").randomBytes(32).toString("hex")'` を 2 回実行して生成できます。
 
 ## Drizzle Studio で DB を確認する
 
@@ -99,7 +99,7 @@ docker compose exec app pnpm host revoke <ユーザーID>
 司会は会場上部の大会名の横にある鉛筆ボタンから、開催前・開催中に大会名を編集できます。1 行 80 文字以内で入力して「保存する」を押すと、参加者の会場の見出しとブラウザのタブに反映されます。初期値は「UniProject LT大会」です。
 
 1. ブラウザの別プロファイルで異なるアカウントにログインします。同じアカウントから同時に入室すると先の接続が切れます。
-2. 上部の「登壇登録」でタイトルを記入します。概要と HTTP/HTTPS リンクは任意です。同じ人が複数件登録できます。司会は矢印で順番を変えられます。
+2. 上部の「登壇登録」でタイトルを1行で記入します。概要と HTTP/HTTPS リンクは任意です。リンクにはユーザー名やパスワードを含めないでください。同じ人が複数件登録できます。司会は矢印で順番を変えられます。
 3. 司会が「大会を開始」を押します。各自「配信」を開き、「配信に参加」で入室します。開催中の飛び入り登録も可能です。
 4. 司会が「指名する」を押します。本人は「画面を確認」「マイクを確認」で共有対象と入力レベルを確認し、「発表を開始」でプレビュー中のトラックを公開します。確認を省いて開始後に共有することもできます。
 5. 画面共有の停止や退室だけでは発表は終了しません。再入室後は必要に応じて共有とマイクをオンにします。本人の「発表を終了」または司会の「強制終了」で交代できます。司会自身の発表後もオンにしていたマイクは継続します。
@@ -107,12 +107,16 @@ docker compose exec app pnpm host revoke <ユーザーID>
 
 ### 視聴専用画面と NodeCG
 
-[`/view`](http://localhost:5173/view) を開くか、配信ページで「配信画面だけを開く」を押します。UniQUE ログイン後、開催中は自動で入室し、開催前は大会名を表示して開始を待ちます。音声の自動再生が制限される場合は「音声を再生する」を押します。同じアカウントで司会・登壇用タブと併用できます。視聴専用タブは受信専用の別接続となり、参加人数にも加算されます。
+[`/view`](http://localhost:5173/view) を直接開くか、ログイン画面で「ログインせずに視聴する」、配信ページで「配信画面だけを開く」を押します。開催前は大会名を表示して待機し、大会が始まると自動で入室します。音声の自動再生が制限される場合は「音声を再生する」を押します。
 
-- 大会名は映像の左上に表示され、司会が編集すると追従します。視聴開始後のコメントは右から左へ流れます。司会のコメントは黄色、ほかの参加者は白です。拍手などは LiveKit から直接受け取ります。
-- Compose が [NodeCG](https://www.nodecg.dev/docs/concepts-and-terminology/) を起動します。Vite がグラフィックと実行用スクリプト、Socket.IO を同じポートで中継するため、視聴者は 9090 の転送を必要としません。コメント本文は認証済みの親画面から同じタブ内のグラフィックに渡し、NodeCG には保存しません。
+**この URL へアクセスできる人は誰でも視聴できます。** ログイン中でも視聴専用タブごとに独立した受信専用の接続を使い、参加人数にも加算されます。司会・登壇用タブと併用できます。画面共有・マイク操作、コメントやリアクションの送信には `/live` へのログインが必要です。
+
+- 大会名は映像の左上に表示され、司会が編集すると追従します。視聴開始後の弾幕は司会も含めて黒い縁取りの白い太字で、右から左へ約 4 秒で流れます。長文は読みやすいように速度を制限します。拍手などは LiveKit から直接受け取ります。
+- 公開用 API は登壇リストやコメント履歴を返しません。発表中のタイトルと、弾幕用に直近 10 秒のコメントの ID・本文を取得できます。LiveKit では、会員の表示名や会員 ID を渡さず、大会ごとの識別子を使います。
+- Compose が [NodeCG](https://www.nodecg.dev/docs/concepts-and-terminology/) を起動します。アプリのサーバーは [NodeCG の静的マウント](https://www.nodecg.dev/docs/mounts/) の HTML・CSS・JS だけを中継します。視聴者は 9090 の転送不要です。コメント本文は `/view` から同じタブ内のグラフィックに渡し、NodeCG には保存しません。
+- アプリのサーバーが [NodeCG のカスタムルート](https://www.nodecg.dev/docs/custom-routes/) から弾幕の表示設定を読み取ります。設定がオフのときや NodeCG に接続できないときは、公開用 API からコメント本文を返しません。映像・音声はそのまま視聴できます。
 - [NodeCG ダッシュボード](http://127.0.0.1:9090/dashboard/) の「Lume 配信画面」で「弾幕を表示する」を切り替えると、すべての視聴専用画面に反映されます。ダッシュボードはローカル開発用で、UniQUE 認証の対象外です。外部に公開せず、別 PC から管理するときだけ 9090/TCP も手元に転送してください。
-- `package.json` の `nodecg` が [バンドルの定義](https://www.nodecg.dev/docs/manifest/) です。変更したら `docker compose restart nodecg` を実行します。
+- `package.json` の `nodecg` が [バンドルの定義](https://www.nodecg.dev/docs/manifest/) です。定義や `nodecg/extension.js` を変更したら `docker compose restart nodecg` を実行します。旧構成から更新する場合は `docker compose up -d --build` で拡張機能のマウントを反映します。
 
 ### LiveKit の接続
 
@@ -163,7 +167,7 @@ docker compose -f compose.yaml -f compose.test.yaml run --build --rm e2e
 
 生成した SQL とメタデータは `drizzle/` に置きます。初回のマイグレーションで会場を 1 行作成します。Vitest の DB テストと Playwright はテストごとに一時 DB を作成します。DB 作成権限のある開発用 PostgreSQL を使ってください。`DATABASE_URL` がないときは Vitest の DB テストのみスキップします。
 
-Playwright は別ポートでアプリとテスト用 OIDC プロバイダーを起動し、3 アカウント・4 タブ、仮想マイク・画面、実際の LiveKit と NodeCG を使います。弾幕の表示をオンにして実行してください。実際の UniQUE アカウントは不要です。ホストに Node.js 24 と pnpm を用意する場合は、ホストから接続可能な DB・LiveKit・NodeCG の環境変数を設定し、`pnpm exec playwright install chromium` 後に `pnpm test:e2e` でも実行できます。
+Playwright は別ポートでアプリとテスト用 OIDC プロバイダーを起動し、ログインした 3 人と未ログインの視聴者、仮想マイク・画面、実際の LiveKit と NodeCG を使います。弾幕の表示をオンにして実行してください。実際の UniQUE アカウントは不要です。ホストに Node.js 24 と pnpm を用意する場合は、ホストから接続可能な DB・LiveKit・NodeCG の環境変数を設定し、`pnpm exec playwright install chromium` 後に `pnpm test:e2e` でも実行できます。
 
 ## 構成と変更箇所
 
@@ -171,22 +175,24 @@ TypeScript strict、Node.js 24、pnpm の単一パッケージです。TanStack 
 
 UI は [Tailwind CSS 4](https://tailwindcss.com/docs/installation/using-vite) で実装しています。`@tailwindcss/vite` が開発時とビルド時に CSS を生成します。画面ごとのレイアウトは各コンポーネントの `className` で変更できます。共通の色、フォント、画面幅の切り替え、拍手のアニメーションは `src/style.css` の `@theme` にまとめています。
 
-| ファイル                                                         | 役割                                                                 |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `src/routes/index.tsx`, `login.tsx`                              | トップページの転送、ログイン後の遷移                                 |
-| `src/routes/_hall/route.tsx`                                     | 認証確認、画面共通のナビゲーション・開催操作、配信接続の維持         |
-| `src/routes/_hall/venue.tsx`, `live.tsx`, `register.tsx`         | 会場・配信・登壇登録と編集の各画面                                   |
-| `src/routes/view.tsx`, `src/components/Media.tsx`, `Danmaku.tsx` | 視聴専用画面、共通の映像・音声とリアクション、弾幕へのデータ受け渡し |
-| `nodecg/graphics/`, `nodecg/dashboard/`                          | 弾幕の配置・アニメーション、表示設定                                 |
-| `src/style.css`                                                  | Tailwind CSS のテーマ、ボタン・入力欄・パネルなどの共通スタイル      |
-| `src/components/Account.tsx`, `EventName.tsx`, `TalkList.tsx`    | ログイン・ログアウト、大会名の編集、登壇登録・編集・進行             |
-| `src/components/Stage.tsx`, `Comments.tsx`                       | 配信画面、機器操作、拍手、コメント                                   |
-| `src/hooks/useVenue.ts`                                          | 開催前 5 秒、開催中 2 秒、コメント 1 秒のポーリングと操作後の再取得  |
-| `src/hooks/useRoom.ts`, `useDevices.ts`, `useReactions.ts`       | LiveKit 接続、ローカルプレビュー、リアクションの送受信               |
-| `src/model.ts`, `src/api.ts`                                     | Zod スキーマ、Server Functions とセッション確認                      |
-| `src/server/auth.ts`, `src/routes/api/auth/$.ts`                 | Better Auth と UniQUE                                                |
-| `src/server/venue.ts`, `livekit.ts`, `schema.ts`                 | 大会進行、Room と配信権限、DB 定義                                   |
+| ファイル                                                        | 役割                                                            |
+| --------------------------------------------------------------- | --------------------------------------------------------------- |
+| `src/routes/index.tsx`, `login.tsx`                             | トップページの転送、ログイン後の遷移                            |
+| `src/routes/_hall/route.tsx`                                    | 認証確認、画面共通のナビゲーション・開催操作、配信接続の維持    |
+| `src/routes/_hall/venue.tsx`, `live.tsx`, `register.tsx`        | 会場・配信・登壇登録と編集の各画面                              |
+| `src/routes/view.tsx`, `src/components/ViewStream.tsx`          | 視聴専用画面の待機表示と開催中の配信接続                        |
+| `src/components/Media.tsx`, `Danmaku.tsx`                       | 共通の映像・音声とリアクション、弾幕へのデータ受け渡し          |
+| `nodecg/graphics/`, `nodecg/dashboard/`, `nodecg/extension.js`  | 弾幕の配置・アニメーション、表示設定と設定の読み取り用 API      |
+| `src/server/nodecg.ts`, `src/routes/bundles.lume.view.$file.ts` | 弾幕の表示設定の確認と静的ファイルの中継                        |
+| `src/style.css`                                                 | Tailwind CSS のテーマ、ボタン・入力欄・パネルなどの共通スタイル |
+| `src/components/Account.tsx`, `EventName.tsx`, `TalkList.tsx`   | ログイン・ログアウト、大会名の編集、登壇登録・編集・進行        |
+| `src/components/Stage.tsx`, `Comments.tsx`                      | 配信画面、機器操作、拍手、コメント                              |
+| `src/hooks/useVenue.ts`                                         | 開催前 5 秒、開催中 2 秒のポーリング。新着コメントは毎秒取得    |
+| `src/hooks/useRoom.ts`, `useDevices.ts`, `useReactions.ts`      | LiveKit 接続、ローカルプレビュー、リアクションの送受信          |
+| `src/model.ts`, `src/api.ts`                                    | Zod スキーマ、Server Functions とセッション確認                 |
+| `src/server/auth.ts`, `src/routes/api/auth/$.ts`                | Better Auth と UniQUE                                           |
+| `src/server/venue.ts`, `livekit.ts`, `schema.ts`                | 大会進行、Room と配信権限、DB 定義                              |
 
-大会の更新時は会場の行をロックし、指名済み・発表中の枠を DB の部分ユニークインデックスでも一つに制限します。大会ごとに内部 Room 名を変え、以前のタブからの操作を拒否します。入室トークンは視聴・データ送信のみを許可し、接続時・再接続時と発表の開始・終了時にサーバーが配信権限を更新します。リアクションは LiveKit の Lossy Data Packets で送り、直前の発表者を次の発表開始まで表示します。履歴や集計は保存しません。
+大会の更新時は会場の行をロックし、指名済み・発表中の枠を DB の部分ユニークインデックスでも一つに制限します。大会ごとに内部 Room 名を変え、以前のタブからの操作を拒否します。`/view` の入室トークンは受信専用です。`/live` の入室トークンは視聴・データ送信を許可し、接続時・再接続時と発表の開始・終了時にサーバーが配信権限を更新します。リアクションは LiveKit の Lossy Data Packets で送り、直前の発表者を次の発表開始まで表示します。履歴や集計は保存しません。
 
 リアクションの絵文字には Twitter とコントリビューターによる [Twemoji](https://github.com/jdecked/twemoji)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）の SVG を使用しています。

@@ -7,6 +7,7 @@ services:
     init: true
     env_file: .env
     environment:
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?.env に BETTER_AUTH_SECRET を設定してください}
       DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
       NODECG_URL: ${NODECG_URL:-http://nodecg:9090}
       npm_config_store_dir: /home/node/.local/share/pnpm/store
@@ -32,6 +33,7 @@ services:
     init: true
     volumes:
       - ./package.json:/opt/nodecg/node_modules/nodecg/bundles/lume/package.json:ro
+      - ./nodecg/extension.js:/opt/nodecg/node_modules/nodecg/bundles/lume/extension.js:ro
       - ./nodecg/graphics:/opt/nodecg/node_modules/nodecg/bundles/lume/graphics:ro
       - ./nodecg/dashboard:/opt/nodecg/node_modules/nodecg/bundles/lume/dashboard:ro
     ports:
@@ -56,7 +58,7 @@ services:
   livekit:
     image: livekit/livekit-server:v1.14.1
     environment:
-      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET:?.env に LIVEKIT_API_SECRET を設定してください}"
       LIVEKIT_CONFIG: |
         port: 7880
         rtc:

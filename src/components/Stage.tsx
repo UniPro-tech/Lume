@@ -24,6 +24,11 @@ function Level({ track }: { track: LocalAudioTrack }) {
   return <meter ref={meter} aria-label="マイク入力レベル" min={0} max={0.3} />
 }
 
+function micLabel(preparing: boolean, enabled: boolean) {
+  if (preparing) return enabled ? "確認を停止" : "マイクを確認"
+  return enabled ? "マイクをオフ" : "マイクをオン"
+}
+
 export function Stage({
   state,
   actions,
@@ -34,16 +39,16 @@ export function Stage({
   compact: boolean
 }) {
   const { me, talks } = state
-  const active = talks.find((talk) => talk.status === "presenting")
-  const called = talks.find((talk) => talk.status === "called")
-  const current = active ?? called
-  const mine = current?.userId === me.id ? current : undefined
+  const current = talks.find((talk) => talk.status === "presenting" || talk.status === "called")
+  const active = current?.status === "presenting"
+  const mine = current?.mine ? current : undefined
   const target = talks.find((talk) => talk.id === state.lastTalkId)
   const stream = useRoom(state.eventId)
   const { room, connected, reconnecting, joining } = stream
   const device = useDevices(room, mine, me.isHost, connected || reconnecting)
   const reaction = useReactions(room, state.lastTalkId, !compact && connected)
-  const video = device.localScreen ?? stream.screen
+  const localScreen = device.privateScreen ?? device.liveScreen
+  const video = localScreen ?? stream.screen
   const mic = device.privateMic ?? device.liveMic
   const preparing = mine?.status === "called"
   const disabled = joining || actions.busy || device.busy
@@ -59,12 +64,8 @@ export function Stage({
           <Radio size={18} className="text-live" />
           <strong>{connected ? "配信に参加中" : reconnecting ? "再接続中…" : "接続中…"}</strong>
           {device.liveMic && <span className="tag bg-live-soft text-live">マイク配信中</span>}
-          {device.localScreen && !preparing && (
-            <span className="tag bg-live-soft text-live">画面共有中</span>
-          )}
-          {preparing && (device.privateMic || device.localScreen) && (
-            <span className="tag">プレビュー中</span>
-          )}
+          {device.liveScreen && <span className="tag bg-live-soft text-live">画面共有中</span>}
+          {(device.privateMic || device.privateScreen) && <span className="tag">プレビュー中</span>}
           <Link to="/live" className="ml-auto font-semibold underline underline-offset-4">
             配信に戻る
           </Link>
@@ -112,7 +113,7 @@ export function Stage({
                 </p>
               </div>
             )}
-            {connected && preparing && device.localScreen && (
+            {connected && device.privateScreen && (
               <span className="absolute top-3.5 left-3.5 z-10 rounded-full bg-black/65 px-2.5 py-1 text-xs text-[#ffdf67]">
                 プレビュー・自分のみ
               </span>
@@ -201,7 +202,7 @@ export function Stage({
                       onClick={device.toggleScreen}
                     >
                       <MonitorUp size={17} />
-                      {device.localScreen ? "共有を停止" : preparing ? "画面を確認" : "画面共有"}
+                      {localScreen ? "共有を停止" : preparing ? "画面を確認" : "画面共有"}
                     </button>
                   )}
                   {mine && (!preparing || !device.liveMic) && (
@@ -211,13 +212,7 @@ export function Stage({
                       onClick={device.toggleMic}
                     >
                       {mic ? <Mic size={17} /> : <MicOff size={17} />}
-                      {preparing
-                        ? mic
-                          ? "確認を停止"
-                          : "マイクを確認"
-                        : mic
-                          ? "マイクをオフ"
-                          : "マイクをオン"}
+                      {micLabel(preparing, !!mic)}
                     </button>
                   )}
                   {me.isHost && (!mine || preparing) && (

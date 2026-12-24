@@ -6,7 +6,7 @@ import { useVenue } from "../hooks/useVenue"
 // ログイン後はアプリ内の既知の画面だけに戻す。
 export const Route = createFileRoute("/login")({
   validateSearch: z.object({
-    next: z.enum(["/live", "/register", "/view"]).optional().catch(undefined),
+    next: z.enum(["/live", "/register"]).optional().catch(undefined),
     edit: z.uuid().optional().catch(undefined),
   }),
   component: LoginPage,
