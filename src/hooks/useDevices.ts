@@ -40,7 +40,9 @@ export function useDevices(room: Room, talk: Talk | undefined, host: boolean, jo
     try {
       const inputs = await navigator.mediaDevices?.enumerateDevices()
       if (generation.current !== current) return
-      setDevices(inputs?.filter((d) => d.kind === "audioinput" && d.deviceId) ?? [])
+      const microphones = inputs?.filter((d) => d.kind === "audioinput" && d.deviceId) ?? []
+      setDevices(microphones)
+      setDevice((id) => (microphones.some((mic) => mic.deviceId === id) ? id : ""))
     } catch {
       if (generation.current === current) setError("マイク一覧を取得できません")
     }

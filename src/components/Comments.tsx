@@ -1,3 +1,5 @@
+import { Button } from "@base-ui/react/button"
+import { Input } from "@base-ui/react/input"
 import { MessageCircle, Send } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useActions, useComments } from "../hooks/useVenue"
@@ -63,22 +65,22 @@ export function Comments({ eventId }: { eventId: string }) {
           if (await run({ type: "comment", body: body.data })) setText("")
         }}
       >
-        <input
+        <Input
           aria-label="コメント"
           placeholder="コメントを入力"
           maxLength={COMMENT_LIMIT}
           disabled={busy}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onValueChange={setText}
         />
-        <button
+        <Button
           type="submit"
           className="btn-primary size-10.5 shrink-0"
           aria-label="送信"
           disabled={busy || !body.success}
         >
           <Send size={18} />
-        </button>
+        </Button>
       </form>
     </section>
   )

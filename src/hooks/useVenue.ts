@@ -1,10 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createContext, useContext } from "react"
+import { createContext, useContext, useEffect } from "react"
 import { getComments, getDanmaku, getVenue, getView, runCommand, type Venue } from "../api"
 import type { Operation } from "../model"
 
 type CommentHistory = Awaited<ReturnType<typeof getComments>>
-type UserAction = Exclude<Operation, { type: "sync" }>
+export type UserAction = Exclude<Operation, { type: "sync" }>
+
+export function useEventTitle(name: string) {
+  useEffect(() => {
+    const previous = document.title
+    document.title = `Lume | ${name}`
+    return () => {
+      document.title = previous
+    }
+  }, [name])
+}
 
 export function useVenue() {
   return useQuery({

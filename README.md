@@ -107,7 +107,7 @@ docker compose exec app pnpm host revoke <ユーザーID>
 
 ### 視聴専用画面と NodeCG
 
-[`/view`](http://localhost:5173/view) を直接開くか、ログイン画面で「ログインせずに視聴する」、配信ページで「配信画面だけを開く」を押します。開催前は大会名を表示して待機し、大会が始まると自動で入室します。音声の自動再生が制限される場合は「音声を再生する」を押します。
+[`/view`](http://localhost:5173/view) を直接開くか、ログイン画面で「ログインせずに視聴する」、配信ページで「配信画面だけを開く」を押します。開催前は大会名を表示して待機し、大会が始まると自動で入室します。音声が出ない場合は、ブラウザでこのサイトの音声の自動再生が許可されているか確認してください。
 
 **この URL へアクセスできる人は誰でも視聴できます。** ログイン中でも視聴専用タブごとに独立した受信専用の接続を使い、参加人数にも加算されます。司会・登壇用タブと併用できます。画面共有・マイク操作、コメントやリアクションの送信には `/live` へのログインが必要です。
 
@@ -122,7 +122,7 @@ docker compose exec app pnpm host revoke <ユーザーID>
 
 Compose はホストのループバックだけにポートを公開します。シグナリングは TCP 7880、メディアは UDP 7882 または TCP 7881 を利用します。ホストのブラウザは `livekit` という Docker 内部の名前を解決できないため、内部 API とブラウザの URL を分けています。
 
-画面共有対応のデスクトップブラウザでマイクと画面収録を許可してください。音声の自動再生がブロックされた場合は「音声を再生する」を押します。
+画面共有対応のデスクトップブラウザでマイクと画面収録を許可してください。`/live` で音声の自動再生がブロックされた場合は「音声を再生する」を押します。
 
 #### 別の PC から SSH や VS Code Remote で試す
 
@@ -173,7 +173,7 @@ Playwright は別ポートでアプリとテスト用 OIDC プロバイダーを
 
 TypeScript strict、Node.js 24、pnpm の単一パッケージです。TanStack Start、React、Vite、TanStack Router を使い、TanStack Query から Server Functions を呼びます。DB は PostgreSQL と Drizzle ORM、入力検証は Zod、整形・静的検査は Biome を使います。
 
-UI は [Tailwind CSS 4](https://tailwindcss.com/docs/installation/using-vite) で実装しています。`@tailwindcss/vite` が開発時とビルド時に CSS を生成します。画面ごとのレイアウトは各コンポーネントの `className` で変更できます。共通の色、フォント、画面幅の切り替え、拍手のアニメーションは `src/style.css` の `@theme` にまとめています。
+UI は [Base UI](https://base-ui.com/react/overview/quick-start) のダイアログ、入力欄、セレクト、ボタンと [Tailwind CSS 4](https://tailwindcss.com/docs/installation/using-vite) で実装しています。`@tailwindcss/vite` が開発時とビルド時に CSS を生成します。画面ごとのレイアウトは各コンポーネントの `className` で変更できます。共通の色、フォント、画面幅の切り替え、拍手のアニメーションは `src/style.css` の `@theme` にまとめています。
 
 | ファイル                                                        | 役割                                                            |
 | --------------------------------------------------------------- | --------------------------------------------------------------- |

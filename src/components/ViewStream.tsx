@@ -1,4 +1,5 @@
-import { Monitor, Volume2 } from "lucide-react"
+import { Button } from "@base-ui/react/button"
+import { Monitor } from "lucide-react"
 import type { ViewState } from "../api"
 import { useReactions } from "../hooks/useReactions"
 import { useRoom } from "../hooks/useRoom"
@@ -30,9 +31,9 @@ export function ViewStream({ state }: { state: ViewState }) {
             {streamMessage(stream, state.talkTitle)}
           </p>
           {!connected && !joining && !reconnecting && (
-            <button type="button" className="btn-primary" onClick={stream.connect}>
+            <Button className="btn-primary" onClick={stream.connect}>
               再接続
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -45,15 +46,6 @@ export function ViewStream({ state }: { state: ViewState }) {
         <img className="size-[1.25em] shrink-0" src="/lume.svg" alt="" />
         <h1 className="wrap-anywhere">{state.eventName}</h1>
       </div>
-      {connected && !room.canPlaybackAudio && (
-        <button
-          type="button"
-          className="btn-primary absolute bottom-6"
-          onClick={() => room.startAudio()}
-        >
-          <Volume2 size={18} /> 音声を再生する
-        </button>
-      )}
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { Button } from "@base-ui/react/button"
 import {
   createFileRoute,
   Link,
@@ -10,6 +11,7 @@ import { ListOrdered, MonitorPlay, Play, Radio, Square, X } from "lucide-react"
 import { lazy, Suspense } from "react"
 import type { Venue } from "../../api"
 import { Brand, Loading, Logout } from "../../components/Account"
+import { ConfirmAction } from "../../components/Dialogs"
 import { EventName } from "../../components/EventName"
 import { HallContext, useActions, useVenue } from "../../hooks/useVenue"
 
@@ -72,7 +74,7 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
       </header>
       <main className="mx-auto grid w-[92%] max-w-[1180px] grid-cols-1 gap-4 pt-5 pb-18 sm:gap-5.5 sm:pt-8.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <EventName state={state} actions={actions} />
+          <EventName />
           {onLivePage && (
             <Link
               to="/view"
@@ -86,27 +88,22 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
           )}
           {me.isHost &&
             (live ? (
-              <button
-                type="button"
+              <ConfirmAction
                 className="btn-danger"
                 disabled={actions.busy}
-                onClick={async () => {
-                  if (
-                    window.confirm(
-                      `「${state.eventName}」を終了しますか？ 配信が停止し、登壇リストとコメントがすべて削除され、大会名が初期値に戻ります。`,
-                    )
-                  ) {
-                    if (await actions.run({ type: "close" }))
-                      await navigate({ to: "/venue", replace: true })
-                  }
+                heading="大会を終了"
+                description={`「${state.eventName}」を終了しますか？ 配信が停止し、登壇リストとコメントがすべて削除され、大会名が初期値に戻ります。`}
+                confirmLabel="終了する"
+                onConfirm={async () => {
+                  if (await actions.run({ type: "close" }))
+                    await navigate({ to: "/venue", replace: true })
                 }}
               >
                 <Square size={15} />
                 大会を終了
-              </button>
+              </ConfirmAction>
             ) : (
-              <button
-                type="button"
+              <Button
                 className="border-transparent bg-ink text-white hover:bg-[#454542]"
                 disabled={actions.busy}
                 onClick={async () => {
@@ -115,16 +112,16 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
               >
                 <Play size={15} />
                 大会を開始
-              </button>
+              </Button>
             ))}
         </div>
         {offline && <p role="alert">接続が不安定です。会場の情報を再取得しています。</p>}
         {actions.error && (
           <div className="flex items-center justify-between gap-2" role="alert">
             {actions.error}
-            <button type="button" className="btn-quiet" aria-label="閉じる" onClick={actions.reset}>
+            <Button className="btn-quiet" aria-label="閉じる" onClick={actions.reset}>
               <X size={16} />
-            </button>
+            </Button>
           </div>
         )}
         <div

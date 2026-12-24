@@ -35,10 +35,21 @@ async function register(page: Page, title: string) {
 
 async function renameEvent(host: Page, name: string) {
   await button(host, "大会名を編集").click()
-  await host.getByRole("textbox", { name: "大会名" }).fill(name)
+  const dialog = host.getByRole("dialog", { name: "大会名を編集" })
+  await expect(dialog.getByRole("textbox", { name: "大会名" })).toBeFocused()
+  await dialog.getByRole("textbox", { name: "大会名" }).fill(name)
   await button(host, "保存する").click()
+  await expect(dialog).toHaveCount(0)
   await expect(host.getByRole("heading", { level: 1 })).toHaveText(name)
   await expect(host).toHaveTitle(`Lume | ${name}`)
+}
+
+async function confirmAction(page: Page, trigger: string, choice: string) {
+  await button(page, trigger).click()
+  const dialog = page.getByRole("alertdialog")
+  await expect(dialog.getByRole("button", { name: "キャンセル" })).toBeFocused()
+  await dialog.getByRole("button", { name: choice, exact: true }).click()
+  await expect(dialog).toHaveCount(0)
 }
 
 test("UniQUEログインから配信、交代、リセット、次回開催まで", async ({ browser, baseURL }) => {
@@ -103,9 +114,24 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await guest.reload()
     await expect(guest.getByRole("heading", { level: 1 })).toHaveText("冬のLT大会")
     await register(guest, "開催前の飛び入り")
-    guest.once("dialog", (dialog) => dialog.accept())
     await button(guest, "登録を削除").click()
+    const deletion = guest.getByRole("alertdialog", { name: "登壇登録を削除" })
+    await expect(deletion).toHaveAccessibleDescription(
+      "「開催前の飛び入り」の登壇登録を削除しますか？",
+    )
+    await guest.keyboard.press("Escape")
+    await expect(button(guest, "登録を削除")).toBeFocused()
+    await confirmAction(guest, "登録を削除", "削除する")
     await expect(guest.getByText("開催前の飛び入り")).toHaveCount(0)
+
+    // 編集中に司会が登録を削除しても、新規登録に切り替えない。
+    await register(guest, "取り下げ予定の発表")
+    await button(guest, "編集").click()
+    await expect(guest.getByLabel("発表タイトル")).toHaveValue("取り下げ予定の発表")
+    await expect(host.getByRole("heading", { name: "取り下げ予定の発表" })).toBeVisible()
+    await confirmAction(host, "登録を削除", "削除する")
+    await expect(guest.getByRole("alert")).toHaveText("この登壇登録は編集できません。")
+    await button(guest, "閉じる").click()
 
     await button(speaker, "登壇登録").click()
     await expect(speaker.getByLabel("発表タイトル")).toBeFocused()
@@ -138,6 +164,8 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await link(speaker, "配信").click()
     await expect(guest.getByText("開催中", { exact: true })).toBeVisible()
     await expect(guest.getByLabel("発表タイトル")).toHaveValue("下書き")
+    await guest.mouse.click(10, 10)
+    await expect(guest.getByLabel("発表タイトル")).toHaveValue("下書き")
     await button(guest, "キャンセル").click()
     await expect(guest.getByRole("listitem")).toHaveCount(1)
     for (const page of [host, guest, speaker]) {
@@ -147,10 +175,24 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     }
     await expect(button(guest, "マイクをオン")).toHaveCount(0)
     await button(host, "指名する").click()
+    const microphone = speaker.getByRole("combobox", { name: "使用するマイク" })
+    await expect(microphone).toHaveText("既定のマイク")
+    await microphone.press("Enter")
+    await expect(speaker.getByRole("option", { name: "既定のマイク" })).toBeVisible()
+    await speaker.keyboard.press("Escape")
+    await expect(microphone).toBeFocused()
     await button(speaker, "マイクを確認").click()
+    await expect(microphone).toBeDisabled()
     await expect(speaker.getByRole("meter")).toBeVisible()
     await button(speaker, "確認を停止").click()
     await expect(speaker.getByRole("meter")).toHaveCount(0)
+    await microphone.press("Enter")
+    const secondOption = speaker.getByRole("option").nth(1)
+    await expect(secondOption).toBeVisible()
+    const deviceName = await secondOption.innerText()
+    await speaker.keyboard.press("ArrowDown")
+    await speaker.keyboard.press("Enter")
+    await expect(microphone).toHaveText(deviceName)
     await button(speaker, "画面を確認").click()
     await expect(speaker.locator("video")).toBeVisible()
     await button(host, "指名解除").click()
@@ -252,6 +294,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect
       .poll(() => view.locator("audio").evaluate((a: HTMLAudioElement) => a.currentTime))
       .toBeGreaterThan(0)
+    await expect(button(view, "音声を再生する")).toHaveCount(0)
     await expect(audience).toHaveText("4人")
     const viewer = (await rooms.listParticipants(eventId)).find((p) =>
       p.identity.startsWith("view:"),
@@ -305,6 +348,11 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       )
       .toBe(5)
     await guest.screenshot({ path: test.info().outputPath("mobile.png"), fullPage: true })
+    await button(guest, "登壇登録").click()
+    const mobileDialog = guest.getByRole("dialog", { name: "登壇登録" })
+    await expect(mobileDialog).toBeInViewport({ ratio: 1 })
+    await expect(mobileDialog.getByRole("button", { name: "登録する" })).toBeInViewport()
+    await mobileDialog.getByRole("button", { name: "キャンセル" }).click()
     await host.screenshot({ path: test.info().outputPath("stage.png"), fullPage: true })
     await button(guest, "拍手").click({ clickCount: 3 })
     await expect(view.getByTestId("reaction-burst").first()).toBeVisible()
@@ -371,16 +419,14 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(guest.locator("audio")).toHaveCount(1)
     await button(speaker, "退室").click()
     await expect.poll(async () => (await rooms.listParticipants(eventId)).length).toBe(3)
-    host.once("dialog", (dialog) => dialog.accept())
-    await button(host, "強制終了").click()
+    await confirmAction(host, "強制終了", "強制終了する")
     await expect(host.getByText("発表済み")).toHaveCount(3)
     await guest.reload()
     await expect(guest.getByRole("article").first()).toContainText("ようこそ！")
-    host.once("dialog", (dialog) => dialog.dismiss())
-    await button(host, "大会を終了").click()
+    await confirmAction(host, "大会を終了", "キャンセル")
+    await expect(button(host, "大会を終了")).toBeFocused()
     await expect(host.getByText("開催中", { exact: true })).toBeVisible()
-    host.once("dialog", (dialog) => dialog.accept())
-    await button(host, "大会を終了").click()
+    await confirmAction(host, "大会を終了", "終了する")
     await expect(host).toHaveURL("/venue")
     await expect(host.getByText("開催前")).toBeVisible()
     await expect(view.getByText("配信開始をお待ちください")).toBeVisible()
@@ -396,8 +442,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(view).toHaveURL(/\/login\?next=/)
     await expect(button(view, "UniQUEでログイン")).toBeVisible()
     await expect(host.getByText("コメントはまだありません")).toBeVisible()
-    host.once("dialog", (dialog) => dialog.accept())
-    await button(host, "大会を終了").click()
+    await confirmAction(host, "大会を終了", "終了する")
     await expect(host.getByText("開催前")).toBeVisible()
     await button(host, "ログアウト").click()
     await expect(host).toHaveURL("/login")
