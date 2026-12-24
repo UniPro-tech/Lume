@@ -1,34 +1,108 @@
-import { Button } from "@base-ui/react/button"
-import { Link } from "@tanstack/react-router"
-import { createAudioAnalyser, LocalAudioTrack } from "livekit-client"
-import { Mic, MicOff, Monitor, MonitorUp, Radio, Users, Volume2 } from "lucide-react"
-import { useEffect, useRef } from "react"
-import type { Venue } from "../api"
-import { useDevices } from "../hooks/useDevices"
-import { reactions, useReactions } from "../hooks/useReactions"
-import { useRoom } from "../hooks/useRoom"
-import type { Actions } from "../hooks/useVenue"
-import { Audio, ReactionBursts, Video } from "./Media"
-import { MicrophoneSelect } from "./MicrophoneSelect"
+import { Button } from "@base-ui/react/button";
+import { Popover } from "@base-ui/react/popover";
+import { Link } from "@tanstack/react-router";
+import { createAudioAnalyser, LocalAudioTrack } from "livekit-client";
+import {
+  Mic,
+  MicOff,
+  Monitor,
+  MonitorUp,
+  Radio,
+  SmilePlus,
+  Users,
+  Volume2,
+} from "lucide-react";
+import { useEffect, useRef } from "react";
+import type { Venue } from "../api";
+import { useDevices } from "../hooks/useDevices";
+import { reactions, useReactions } from "../hooks/useReactions";
+import { useRoom } from "../hooks/useRoom";
+import type { Actions } from "../hooks/useVenue";
+import { Audio, ReactionBursts, Video } from "./Media";
+import { MicrophoneSelect } from "./MicrophoneSelect";
+
+function ReactionBar({ onSend }: { onSend: (index: number) => void }) {
+  const [primary, ...others] = reactions;
+
+  return (
+    <div
+      className="absolute right-3 bottom-3 z-20 flex items-center rounded-full border border-white/10 bg-black/60 p-1 shadow-lg backdrop-blur-md"
+    >
+      <Button
+        className="group grid size-10 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full border-0 bg-transparent p-0 text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
+        title={primary.label}
+        aria-label={primary.label}
+        onClick={() => onSend(0)}
+      >
+        <img
+          className="size-6 select-none transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-active:translate-y-0 group-active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+          src={primary.src}
+          alt=""
+          draggable={false}
+        />
+      </Button>
+      <span className="mx-0.5 h-5 w-px bg-white/20" aria-hidden="true" />
+      <Popover.Root>
+        <Popover.Trigger
+          className="group grid size-10 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full border-0 bg-transparent p-0 text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white data-popup-open:bg-white/20"
+          title="ほかのリアクション"
+          aria-label="ほかのリアクション"
+        >
+          <SmilePlus size={20} aria-hidden="true" />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner
+            className="z-50"
+            side="top"
+            align="end"
+            sideOffset={10}
+          >
+            <Popover.Popup
+              className="rounded-full border border-white/10 bg-black/60 p-1 shadow-lg backdrop-blur-md flex max-w-[min(15rem,calc(100vw-1rem))] origin-(--transform-origin) flex-wrap justify-center gap-0.5 rounded-3xl transition-[opacity,scale] duration-150 data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none"
+              aria-label="リアクションを選択"
+            >
+              {others.map(({ label, src }, index) => (
+                <Popover.Close
+                  className="group grid size-10 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full border-0 bg-transparent p-0 text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
+                  key={label}
+                  title={label}
+                  aria-label={label}
+                  onClick={() => onSend(index + 1)}
+                >
+                  <img
+                    className="size-6 select-none transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-active:translate-y-0 group-active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+                    src={src}
+                    alt=""
+                    draggable={false}
+                  />
+                </Popover.Close>
+              ))}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+  );
+}
 
 function Level({ track }: { track: LocalAudioTrack }) {
-  const meter = useRef<HTMLMeterElement>(null)
+  const meter = useRef<HTMLMeterElement>(null);
   useEffect(() => {
-    const analyser = createAudioAnalyser(track)
+    const analyser = createAudioAnalyser(track);
     const timer = setInterval(() => {
-      if (meter.current) meter.current.value = analyser.calculateVolume()
-    }, 80)
+      if (meter.current) meter.current.value = analyser.calculateVolume();
+    }, 80);
     return () => {
-      clearInterval(timer)
-      void analyser.cleanup()
-    }
-  }, [track])
-  return <meter ref={meter} aria-label="マイク入力レベル" min={0} max={0.3} />
+      clearInterval(timer);
+      void analyser.cleanup();
+    };
+  }, [track]);
+  return <meter ref={meter} aria-label="マイク入力レベル" min={0} max={0.3} />;
 }
 
 function micLabel(preparing: boolean, enabled: boolean) {
-  if (preparing) return enabled ? "確認を停止" : "マイクを確認"
-  return enabled ? "マイクをオフ" : "マイクをオン"
+  if (preparing) return enabled ? "確認を停止" : "マイクを確認";
+  return enabled ? "マイクをオフ" : "マイクをオン";
 }
 
 export function Stage({
@@ -36,26 +110,27 @@ export function Stage({
   actions,
   compact,
 }: {
-  state: Venue
-  actions: Actions
-  compact: boolean
+  state: Venue;
+  actions: Actions;
+  compact: boolean;
 }) {
-  const { me, talks } = state
-  const current = talks.find((talk) => talk.status === "presenting" || talk.status === "called")
-  const active = current?.status === "presenting"
-  const mine = current?.mine ? current : undefined
-  const target = talks.find((talk) => talk.id === state.lastTalkId)
-  const stream = useRoom(state.eventId)
-  const { room, connected, reconnecting, joining } = stream
-  const device = useDevices(room, mine, me.isHost, connected || reconnecting)
-  const reaction = useReactions(room, state.lastTalkId, !compact && connected)
-  const localScreen = device.privateScreen ?? device.liveScreen
-  const video = localScreen ?? stream.screen
-  const mic = device.privateMic ?? device.liveMic
-  const preparing = mine?.status === "called"
-  const disabled = joining || actions.busy || device.busy
+  const { me, talks } = state;
+  const current = talks.find(
+    (talk) => talk.status === "presenting" || talk.status === "called",
+  );
+  const active = current?.status === "presenting";
+  const mine = current?.mine ? current : undefined;
+  const stream = useRoom(state.eventId);
+  const { room, connected, reconnecting, joining } = stream;
+  const device = useDevices(room, mine, me.isHost, connected || reconnecting);
+  const reaction = useReactions(room, state.lastTalkId, !compact && connected);
+  const localScreen = device.privateScreen ?? device.liveScreen;
+  const video = localScreen ?? stream.screen;
+  const mic = device.privateMic ?? device.liveMic;
+  const preparing = mine?.status === "called";
+  const disabled = joining || actions.busy || device.busy;
 
-  if (compact && !connected && !reconnecting && !joining) return null
+  if (compact && !connected && !reconnecting && !joining) return null;
   return (
     <>
       {stream.audio.map((track) => (
@@ -64,11 +139,26 @@ export function Stage({
       {compact ? (
         <aside className="panel flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
           <Radio size={18} className="text-live" />
-          <strong>{connected ? "配信に参加中" : reconnecting ? "再接続中…" : "接続中…"}</strong>
-          {device.liveMic && <span className="tag bg-live-soft text-live">マイク配信中</span>}
-          {device.liveScreen && <span className="tag bg-live-soft text-live">画面共有中</span>}
-          {(device.privateMic || device.privateScreen) && <span className="tag">プレビュー中</span>}
-          <Link to="/live" className="ml-auto font-semibold underline underline-offset-4">
+          <strong>
+            {connected
+              ? "配信に参加中"
+              : reconnecting
+                ? "再接続中…"
+                : "接続中…"}
+          </strong>
+          {device.liveMic && (
+            <span className="tag bg-live-soft text-live">マイク配信中</span>
+          )}
+          {device.liveScreen && (
+            <span className="tag bg-live-soft text-live">画面共有中</span>
+          )}
+          {(device.privateMic || device.privateScreen) && (
+            <span className="tag">プレビュー中</span>
+          )}
+          <Link
+            to="/live"
+            className="ml-auto font-semibold underline underline-offset-4"
+          >
             配信に戻る
           </Link>
           {connected && (
@@ -96,7 +186,11 @@ export function Stage({
               <div className="grid justify-items-center gap-3 text-center">
                 <Radio size={38} />
                 <h2>LT大会を開催中です</h2>
-                <Button className="btn-primary" disabled={joining} onClick={stream.connect}>
+                <Button
+                  className="btn-primary"
+                  disabled={joining}
+                  onClick={stream.connect}
+                >
                   {joining ? "接続中…" : "配信に参加"}
                 </Button>
               </div>
@@ -110,6 +204,7 @@ export function Stage({
                 </p>
               </div>
             )}
+            {connected && <ReactionBar onSend={reaction.send} />}
             {connected && device.privateScreen && (
               <span className="absolute top-3.5 left-3.5 z-10 rounded-full bg-black/65 px-2.5 py-1 text-xs text-[#ffdf67]">
                 プレビュー・自分のみ
@@ -139,32 +234,14 @@ export function Stage({
                 )}
               </div>
               {connected && (
-                <Button className="btn-quiet shrink-0" onClick={() => room.disconnect()}>
+                <Button
+                  className="btn-quiet shrink-0"
+                  onClick={() => room.disconnect()}
+                >
                   退室
                 </Button>
               )}
             </div>
-            {connected && (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <small>{target ? `${target.speaker} にリアクション` : "リアクション"}</small>
-                <fieldset
-                  aria-label="リアクション"
-                  className="flex min-w-0 flex-wrap gap-1.5 sm:gap-2.5"
-                >
-                  {reactions.map(({ emoji, label, src }, i) => (
-                    <Button
-                      className="touch-manipulation rounded-full px-2 py-2 select-none active:bg-host-soft sm:px-2.5"
-                      key={label}
-                      title={label}
-                      aria-label={label}
-                      onClick={() => reaction.send(i)}
-                    >
-                      <img className="size-5" src={src} alt={emoji} draggable={false} />
-                    </Button>
-                  ))}
-                </fieldset>
-              </div>
-            )}
             {connected && (mine || me.isHost) && (
               <div className="grid grid-cols-1 gap-3.5 border-t border-line pt-4">
                 {preparing && (
@@ -185,7 +262,11 @@ export function Stage({
                       onClick={device.toggleScreen}
                     >
                       <MonitorUp size={17} />
-                      {localScreen ? "共有を停止" : preparing ? "画面を確認" : "画面共有"}
+                      {localScreen
+                        ? "共有を停止"
+                        : preparing
+                          ? "画面を確認"
+                          : "画面共有"}
                     </Button>
                   )}
                   {mine && (!preparing || !device.liveMic) && (
@@ -200,7 +281,9 @@ export function Stage({
                   {me.isHost && (!mine || preparing) && (
                     <Button
                       className={device.liveMic ? "btn-danger" : ""}
-                      disabled={disabled || !device.canSpeak || !!device.privateMic}
+                      disabled={
+                        disabled || !device.canSpeak || !!device.privateMic
+                      }
                       onClick={device.toggleHostMic}
                     >
                       <Mic size={17} />
@@ -218,7 +301,7 @@ export function Stage({
                     disabled={disabled}
                     onClick={async () => {
                       if (await actions.run({ type: "start", id: mine.id }))
-                        device.publishPreview(mine.id)
+                        device.publishPreview(mine.id);
                     }}
                   >
                     発表を開始
@@ -239,5 +322,5 @@ export function Stage({
         </section>
       )}
     </>
-  )
+  );
 }
