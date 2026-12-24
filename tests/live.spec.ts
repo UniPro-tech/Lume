@@ -302,8 +302,6 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       speaker.getByText("マイク配信中", { exact: true }),
     ).toBeVisible();
     await expect(guest.locator("video")).toBeVisible();
-    await button(guest, "拍手").click();
-    await expect(host.getByTestId("reaction-burst").first()).toBeVisible();
     const reactionPicker = button(guest, "ほかのリアクション");
     const reactionPalette = guest.getByRole("dialog", {
       name: "リアクションを選択",
@@ -314,10 +312,10 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(reactionPalette).toHaveCount(0);
     await expect(reactionPicker).toBeFocused();
     await reactionPicker.click();
-    await reactionPalette.getByRole("button", { name: "いいね" }).click();
+    await reactionPalette.getByRole("button", { name: "拍手" }).click();
     await expect(reactionPalette).toHaveCount(0);
     await expect(
-      host.getByTestId("reaction-burst").and(host.getByAltText("👍")),
+      host.getByTestId("reaction-burst").and(host.getByAltText("👏")),
     ).toBeVisible();
     await speaker.goBack();
     await expect(speaker).toHaveURL("/live");
@@ -444,19 +442,24 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       .poll(() => guest.evaluate(() => document.documentElement.scrollWidth))
       .toBe(390);
     await guest.evaluate(() => document.fonts.ready.then(() => true));
+    const mobileReactionPicker = button(guest, "ほかのリアクション");
+    await mobileReactionPicker.click();
+    const mobileReactionPalette = guest.getByRole("dialog", {
+      name: "リアクションを選択",
+    });
+    await expect(mobileReactionPalette).toBeVisible();
     await expect
       .poll(() =>
-        guest
-          .getByRole("group", { name: "リアクション" })
-          .locator("img")
-          .evaluateAll(
-            (icons) =>
-              icons.filter(
-                (icon) => (icon as HTMLImageElement).naturalWidth > 0,
-              ).length,
-          ),
+        mobileReactionPalette.locator("img").evaluateAll(
+          (icons) =>
+            icons.filter(
+              (icon) => (icon as HTMLImageElement).naturalWidth > 0,
+            ).length,
+        ),
       )
       .toBe(5);
+    await guest.keyboard.press("Escape");
+    await expect(mobileReactionPalette).toHaveCount(0);
     await guest.screenshot({
       path: test.info().outputPath("mobile.png"),
       fullPage: true,
@@ -472,7 +475,12 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       path: test.info().outputPath("stage.png"),
       fullPage: true,
     });
-    await button(guest, "拍手").click({ clickCount: 3 });
+    for (let count = 0; count < 3; count += 1) {
+      await mobileReactionPicker.click();
+      await mobileReactionPalette
+        .getByRole("button", { name: "拍手" })
+        .click();
+    }
     await expect(view.getByTestId("reaction-burst").first()).toBeVisible();
     const bursts = speaker.getByTestId("reaction-burst");
     await expect(bursts.first()).toHaveAttribute("alt", "👏");
@@ -512,13 +520,13 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     ).toBeVisible();
     await expect(audience).toHaveText("4人");
     await button(host, "指名する").click();
-    await expect(guest.getByText("speaker にリアクション")).toBeVisible();
+    await expect(button(guest, "ほかのリアクション")).toBeVisible();
     await button(host, "司会マイクをオン").click();
     await expect(guest.locator("audio")).toHaveCount(1);
     await button(host, "発表を開始").click();
     await button(host, "画面共有").click();
     await expect(guest.locator("video")).toBeVisible();
-    await expect(guest.getByText("host にリアクション")).toBeVisible();
+    await expect(button(guest, "ほかのリアクション")).toBeVisible();
     await button(host, "発表を終了").click();
     await expect(guest.locator("video")).toHaveCount(0);
     await expect(guest.locator("audio")).toHaveCount(1);

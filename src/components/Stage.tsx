@@ -8,11 +8,10 @@ import {
   Monitor,
   MonitorUp,
   Radio,
-  SmilePlus,
   Users,
   Volume2,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Venue } from "../api";
 import { useDevices } from "../hooks/useDevices";
 import { reactions, useReactions } from "../hooks/useReactions";
@@ -22,33 +21,27 @@ import { Audio, ReactionBursts, Video } from "./Media";
 import { MicrophoneSelect } from "./MicrophoneSelect";
 
 function ReactionBar({ onSend }: { onSend: (index: number) => void }) {
-  const [primary, ...others] = reactions;
+  const [open, setOpen] = useState(false);
+  const [primary] = reactions;
 
   return (
     <div
       className="absolute right-3 bottom-3 z-20 flex items-center rounded-full border border-white/10 bg-black/60 p-1 shadow-lg backdrop-blur-md"
     >
-      <Button
-        className="group grid size-10 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full border-0 bg-transparent p-0 text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
-        title={primary.label}
-        aria-label={primary.label}
-        onClick={() => onSend(0)}
-      >
-        <img
-          className="size-6 select-none transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-active:translate-y-0 group-active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
-          src={primary.src}
-          alt=""
-          draggable={false}
-        />
-      </Button>
-      <span className="mx-0.5 h-5 w-px bg-white/20" aria-hidden="true" />
-      <Popover.Root>
+      <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger
           className="group grid size-10 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full border-0 bg-transparent p-0 text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white data-popup-open:bg-white/20"
           title="ほかのリアクション"
           aria-label="ほかのリアクション"
+          openOnHover
+          closeDelay={150}
         >
-          <SmilePlus size={20} aria-hidden="true" />
+          <img
+            className="size-6 select-none transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-active:translate-y-0 group-active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+            src={primary.src}
+            alt=""
+            draggable={false}
+          />
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner
@@ -60,14 +53,15 @@ function ReactionBar({ onSend }: { onSend: (index: number) => void }) {
             <Popover.Popup
               className="rounded-full border border-white/10 bg-black/60 p-1 shadow-lg backdrop-blur-md flex max-w-[min(15rem,calc(100vw-1rem))] origin-(--transform-origin) flex-wrap justify-center gap-0.5 rounded-3xl transition-[opacity,scale] duration-150 data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none"
               aria-label="リアクションを選択"
+              onMouseLeave={() => setOpen(false)}
             >
-              {others.map(({ label, src }, index) => (
+              {reactions.map(({ label, src }, index) => (
                 <Popover.Close
                   className="group grid size-10 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full border-0 bg-transparent p-0 text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
                   key={label}
                   title={label}
                   aria-label={label}
-                  onClick={() => onSend(index + 1)}
+                  onClick={() => onSend(index)}
                 >
                   <img
                     className="size-6 select-none transition-transform duration-150 ease-out group-hover:-translate-y-0.5 group-active:translate-y-0 group-active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
