@@ -22,8 +22,6 @@ services:
     build:
       context: .
       target: nodecg
-      args:
-        RES_OPTIONS: ${RES_OPTIONS:-}
     init: true
     volumes:
       - ./package.json:/opt/nodecg/node_modules/nodecg/bundles/lume/package.json:ro
