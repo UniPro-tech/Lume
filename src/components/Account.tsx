@@ -1,20 +1,30 @@
-import { Link } from "@tanstack/react-router"
-import { createAuthClient } from "better-auth/react"
-import { ArrowRight, LogOut, MonitorPlay } from "lucide-react"
-import { useState } from "react"
+import { Link } from "@tanstack/react-router";
+import { createAuthClient } from "better-auth/react";
+import { ArrowRight, LogOut, MonitorPlay } from "lucide-react";
+import { useState } from "react";
 
-const auth = createAuthClient()
+const auth = createAuthClient();
 
 export function Brand() {
   return (
     <span className="flex items-center gap-1.5 font-brand text-xl leading-none font-extrabold tracking-[-0.06em] sm:gap-2.5 sm:text-[1.55rem]">
-      <img className="size-6.5 sm:size-8" src="/lume.svg" alt="" width="32" height="32" />
+      <img
+        className="size-6.5 sm:size-8"
+        src="/lume.svg"
+        alt=""
+        width="32"
+        height="32"
+      />
       Lume
     </span>
-  )
+  );
 }
 
-export function Loading({ query }: { query: { isError: boolean; refetch: () => void } }) {
+export function Loading({
+  query,
+}: {
+  query: { isError: boolean; refetch: () => void };
+}) {
   return (
     <main className="grid min-h-svh content-center justify-items-center gap-3">
       <Brand />
@@ -24,28 +34,34 @@ export function Loading({ query }: { query: { isError: boolean; refetch: () => v
         </button>
       )}
     </main>
-  )
+  );
 }
 
-export function Login({ configured, callbackURL }: { configured: boolean; callbackURL: string }) {
-  const [pending, setPending] = useState(false)
+export function Login({
+  configured,
+  callbackURL,
+}: {
+  configured: boolean;
+  callbackURL: string;
+}) {
+  const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(() =>
     new URLSearchParams(window.location.search).has("error"),
-  )
+  );
   async function signIn() {
-    setPending(true)
-    setFailed(false)
+    setPending(true);
+    setFailed(false);
     try {
       const result = await auth.signIn.social({
         provider: "unique",
         callbackURL,
         errorCallbackURL: "/login?error=login",
-      })
-      if (result.error) setFailed(true)
+      });
+      if (result.error) setFailed(true);
     } catch {
-      setFailed(true)
+      setFailed(true);
     } finally {
-      setPending(false)
+      setPending(false);
     }
   }
 
@@ -55,17 +71,15 @@ export function Login({ configured, callbackURL }: { configured: boolean; callba
         <Brand />
       </header>
       <main className="m-auto w-full px-5 pt-3 pb-10 text-center">
-        <img
-          className="mx-auto mb-6 w-9/10 max-w-[364px]"
-          src="/stage.svg"
-          width="360"
-          height="210"
-          alt=""
-        />
-        <p className="mb-1.5 font-bold tracking-[0.07em] text-[#786640]">UniProject</p>
-        <h1 className="text-[clamp(1.75rem,4vw,2.25rem)] tracking-[-0.04em]">LT大会へようこそ</h1>
+        <p className="mb-1.5 font-bold tracking-[0.07em] text-[#786640]">
+          UniProject
+        </p>
+        <h1 className="text-[clamp(1.75rem,4vw,2.25rem)] tracking-[-0.04em]">
+          LT大会へようこそ
+        </h1>
         <p className="mt-3.5 mb-8 text-base">
-          登壇も視聴も、<span className="inline-block">UniQUEアカウントで参加できます。</span>
+          登壇も視聴も、
+          <span className="inline-block">UniQUEアカウントで参加できます。</span>
         </p>
         <button
           type="button"
@@ -98,15 +112,15 @@ export function Login({ configured, callbackURL }: { configured: boolean; callba
         LIGHT up every TALK.
       </footer>
     </div>
-  )
+  );
 }
 
 export function Logout() {
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(false);
   async function signOut() {
-    const result = await auth.signOut().catch(() => null)
-    if (!result || result.error) return setFailed(true)
-    window.location.replace("/login")
+    const result = await auth.signOut().catch(() => null);
+    if (!result || result.error) return setFailed(true);
+    window.location.replace("/login");
   }
   return (
     <button
@@ -119,5 +133,5 @@ export function Logout() {
       <LogOut size={18} />
       {failed && "再試行"}
     </button>
-  )
+  );
 }
