@@ -3,8 +3,7 @@ name: Docker Build and Push
 on:
   push:
     tags:
-      - "app-v*"
-      - "nodecg-v*"
+      - "v*"
 
 permissions:
   contents: read
@@ -23,25 +22,7 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          case "$TAG" in
-            app-v*)
-              TARGET="app"
-              VERSION="${TAG#app-v}"
-              IMAGE="ghcr.io/unipro-tech/lume-app"
-              ;;
-            nodecg-v*)
-              TARGET="nodecg"
-              VERSION="${TAG#nodecg-v}"
-              IMAGE="ghcr.io/unipro-tech/lume-nodecg"
-              ;;
-            *)
-              echo "Unknown tag: $TAG"
-              exit 1
-              ;;
-          esac
-
-          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
-          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          VERSION="${TAG#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Checkout repository
@@ -64,13 +45,13 @@ jobs:
         id: meta
         uses: docker/metadata-action@80c7e94dd9b9319bd5eb7a0e0fe9291e23a2a2e9 # v6
         with:
-          images: ${{ steps.context.outputs.image }}
+          images: ghcr.io/unipro-tech/lume-app
           tags: |
             type=raw,value=${{ steps.context.outputs.version }}
             type=raw,value=latest
             type=sha
           labels: |
-            org.opencontainers.image.title=${{ steps.context.outputs.target }}
+            org.opencontainers.image.title=lume-app
             org.opencontainers.image.vendor=All-Japan Digital Creative Club UniProject
             org.opencontainers.image.licenses=Apache-2.0
 
@@ -80,7 +61,6 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
-          target: ${{ steps.context.outputs.target }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
