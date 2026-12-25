@@ -12,18 +12,6 @@ services:
       args:
         RES_OPTIONS: ${RES_OPTIONS:-}
 
-  nodecg:
-    extends:
-      file: compose.yaml
-      service: nodecg
-    image: ${COMPOSE_PROJECT_NAME}-nodecg:prod
-    pull_policy: build
-    build:
-      context: .
-      target: nodecg
-      args:
-        RES_OPTIONS: ${RES_OPTIONS:-}
-
   db:
     extends:
       file: compose.yaml

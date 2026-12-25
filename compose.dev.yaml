@@ -8,11 +8,6 @@ services:
     build:
       target: dev
 
-  nodecg:
-    extends:
-      file: compose.prod.yaml
-      service: nodecg
-
   db:
     extends:
       file: compose.yaml

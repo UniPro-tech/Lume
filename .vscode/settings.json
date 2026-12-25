@@ -1,11 +1,11 @@
 {
-  "biome.enabled": true,
-  "biome.configurationPath": "biome.json",
-  "[typescript]": {
-    "editor.defaultFormatter": "biomejs.biome"
-  },
-  "[javascript]": {
-    "editor.maxTokenizationLineLength": 2500,
-    "editor.defaultFormatter": "biomejs.biome"
-  }
+	"biome.enabled": true,
+	"biome.configurationPath": "biome.json",
+	"[typescript]": {
+		"editor.defaultFormatter": "biomejs.biome"
+	},
+	"[javascript]": {
+		"editor.maxTokenizationLineLength": 2500,
+		"editor.defaultFormatter": "biomejs.biome"
+	}
 }

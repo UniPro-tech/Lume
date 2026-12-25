@@ -110,4 +110,20 @@
   .tag {
     @apply rounded-md bg-subtle px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-[#63635e];
   }
+
+  .danmaku-layer {
+    @apply pointer-events-none absolute inset-0 overflow-hidden;
+    isolation: isolate;
+  }
+
+  .danmaku-layer span {
+    @apply absolute left-full whitespace-nowrap font-extrabold;
+    font-size: clamp(18px, min(3.6vw, 5.6vh), 84px);
+    line-height: 1.2;
+    font-family: Arial, var(--font-sans);
+    color: white;
+    text-shadow: 0 0.045em 0.04em #000b;
+    -webkit-text-stroke: 0.09em black;
+    paint-order: stroke fill;
+  }
 }

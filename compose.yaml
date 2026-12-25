@@ -17,7 +17,6 @@ services:
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?LIVEKIT_API_KEY is required}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is required}
       LIVEKIT_WS_URL: ${LIVEKIT_WS_URL:-ws://127.0.0.1:7880}
-      NODECG_URL: ${NODECG_URL:-http://nodecg:9090}
       RES_OPTIONS: ${RES_OPTIONS:-}
     ports:
       - "127.0.0.1:5173:5173"
@@ -26,15 +25,6 @@ services:
         condition: service_healthy
       livekit:
         condition: service_started
-      nodecg:
-        condition: service_started
-
-  nodecg:
-    image: ghcr.io/unipro-tech/lume-nodecg:${NODECG_TAG:-latest}
-    init: true
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:9090:9090"
 
   db:
     image: postgres:18-alpine
