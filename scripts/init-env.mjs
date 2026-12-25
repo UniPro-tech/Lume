@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs"
 
 const template = readFileSync(new URL("../.env.example", import.meta.url), "utf8")
 const env = template.replace(
-  /^(BETTER_AUTH_SECRET|LIVEKIT_API_SECRET)=$/gm,
+  /^(BETTER_AUTH_SECRET|LIVEKIT_API_SECRET|POSTGRES_PASSWORD)=$/gm,
   (_, key) => `${key}=${randomBytes(32).toString("hex")}`,
 )
 

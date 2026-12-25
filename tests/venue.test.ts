@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { dayKey, fromJapanTime, japanTime, shiftDay } from "../src/calendar"
 import type { Operation } from "../src/model"
 import { media } from "../src/server/livekit"
 import { temporaryDatabase } from "./database"
@@ -10,6 +11,7 @@ vi.mock("../src/server/livekit", () => ({
 describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", () => {
   let db: Awaited<ReturnType<typeof temporaryDatabase>>
   let api: typeof import("../src/server/venue")
+  let calendar: typeof import("../src/server/calendar")
   let eventId: string
   const run = (userId: string, operation: Operation) => api.execute(userId, { eventId, operation })
   const state = () => api.readVenue("host")
@@ -17,10 +19,20 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
   const register = (userId: string, title: string) =>
     run(userId, { type: "register", fields: fields(title) })
 
+  async function scheduleNow(hostId = "host") {
+    const { rows } = await db.pool.query(
+      `insert into venue (host_id, starts_at, ends_at)
+       values ($1, now() - interval '1 minute', now() + interval '1 hour') returning event_id`,
+      [hostId],
+    )
+    eventId = rows[0].event_id
+  }
+
   beforeAll(async () => {
     db = await temporaryDatabase()
     vi.stubEnv("DATABASE_URL", db.url)
     api = await import("../src/server/venue")
+    calendar = await import("../src/server/calendar")
     await db.pool.query(`insert into "user" (id, name, email, is_host) values
       ('host','司会者','host@example.org',true),
       ('a','登壇者','speaker@example.org',false),
@@ -28,11 +40,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
   })
   beforeEach(async () => {
     vi.clearAllMocks()
-    await db.pool.query(`truncate session; update "user" set is_host=(id='host')`)
-    await db.pool.query(
-      "truncate talk, comment; update venue set live=false, last_talk_id=null, event_id=gen_random_uuid(), event_name=default",
-    )
-    eventId = (await state()).eventId
+    await db.pool.query("truncate session, talk, comment; delete from venue where id <> 1")
   })
   afterAll(async () => {
     if (api) await (await import("../src/server/db")).pool.end()
@@ -40,7 +48,235 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     vi.unstubAllEnvs()
   })
 
+  describe("カレンダーの大会", () => {
+    const tomorrow = shiftDay(dayKey(new Date()), 1)
+    const slot = (name: string, start: string, end: string) => ({
+      name,
+      startsAt: `${tomorrow}T${start}`,
+      endsAt: `${tomorrow}T${end}`,
+    })
+    const first = slot("昼の部", "12:00", "13:00")
+    const second = slot("午後の部", "13:00", "14:00")
+    const reserve = (id: string, fields = first) =>
+      calendar.changeSchedule(id, { type: "create", fields })
+    const list = () => calendar.readCalendar("a", tomorrow)
+
+    it("大会がなければ旧司会を含めて誰も司会にならず、会場の操作もできない", async () => {
+      for (const id of ["host", "a", "b"]) {
+        const empty = await api.readVenue(id)
+        expect(empty).toMatchObject({
+          live: false,
+          schedule: null,
+          me: { isHost: false },
+          talks: [],
+        })
+        eventId = empty.eventId
+        expect(await api.readEvent(id, eventId)).toBeNull()
+        await expect(run(id, { type: "open" })).rejects.toThrow()
+        await expect(run(id, { type: "rename", name: "無効" })).rejects.toThrow()
+        await expect(run(id, { type: "sync" })).rejects.toThrow()
+        await expect(api.join(id, eventId)).rejects.toThrow()
+        await expect(register(id, "大会未設定")).rejects.toThrow()
+      }
+      expect(media.open).not.toHaveBeenCalled()
+      expect(media.update).not.toHaveBeenCalled()
+      expect(media.ticket).not.toHaveBeenCalled()
+    })
+
+    it("大会未設定の会場は DB でも開催中にできない", async () => {
+      await expect(
+        db.pool.query("update venue set live = true where id = 1"),
+      ).rejects.toMatchObject({ constraint: "live_requires_schedule" })
+    })
+
+    it("最後の予定が取り消されるか、未開催で期限が過ぎると司会がいなくなる", async () => {
+      await reserve("a")
+      const scheduled = await api.readVenue("a")
+      expect(scheduled.me.isHost).toBe(true)
+      await calendar.changeSchedule("a", { type: "delete", eventId: scheduled.eventId })
+      expect(await api.readVenue("a")).toMatchObject({ schedule: null, me: { isHost: false } })
+      expect((await state()).me.isHost).toBe(false)
+      await scheduleNow()
+      expect((await state()).me.isHost).toBe(true)
+      await db.pool.query("update venue set ends_at = now() where event_id = $1", [eventId])
+      expect(await state()).toMatchObject({ schedule: null, me: { isHost: false } })
+      await expect(run("host", { type: "open" })).rejects.toThrow()
+    })
+
+    it("同時予約と変更時の部分重複・包含を拒否し、終了直後から次の大会を開ける", async () => {
+      const results = await Promise.allSettled([reserve("a"), reserve("b")])
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1)
+      expect(results.find((r) => r.status === "rejected")?.reason.message).toContain(
+        "重なっています",
+      )
+      await reserve("b", second)
+      const [, later] = await list()
+      for (const overlap of [
+        slot("部分", "11:30", "12:01"),
+        slot("包含", "11:30", "14:00"),
+        slot("内側", "12:30", "12:45"),
+      ]) {
+        await expect(reserve("a", overlap)).rejects.toThrow("重なっています")
+        await expect(
+          calendar.changeSchedule("b", { type: "update", eventId: later.eventId, fields: overlap }),
+        ).rejects.toThrow("重なっています")
+      }
+      expect((await list()).map((e) => e.eventName)).toEqual(["昼の部", "午後の部"])
+    })
+
+    it("日をまたぐ予定を翌日にも表示し、過去の予約は拒否する", async () => {
+      const next = shiftDay(tomorrow, 1)
+      await reserve("a", { ...first, endsAt: `${next}T01:00` })
+      expect(await calendar.readCalendar("b", next)).toMatchObject([
+        { eventName: first.name, mine: false },
+      ])
+      await expect(
+        reserve("b", { ...second, startsAt: `${next}T00:00`, endsAt: `${next}T03:00` }),
+      ).rejects.toThrow("重なっています")
+      await expect(reserve("b", { ...second, startsAt: "2001-01-01T00:00" })).rejects.toThrow(
+        "過ぎています",
+      )
+    })
+
+    it("開始が遅れた大会は終了前まで変更でき、時間を過ぎたら次の大会を表示する", async () => {
+      await reserve("a")
+      await reserve("b", second)
+      const [early, later] = await list()
+      eventId = early.eventId
+      const startsAt = japanTime(new Date(Date.now() - 60 * 60_000))
+      await db.pool.query("update venue set starts_at = $1 where event_id = $2", [
+        fromJapanTime(startsAt),
+        eventId,
+      ])
+      await calendar.changeSchedule("a", {
+        type: "update",
+        eventId,
+        fields: { ...first, startsAt, name: "開始待ち" },
+      })
+      expect((await state()).eventName).toBe("開始待ち")
+      await db.pool.query("update venue set ends_at = now() where event_id = $1", [eventId])
+      expect((await state()).eventId).toBe(later.eventId)
+      expect(await api.readEvent("a", eventId)).toBeNull()
+      expect((await calendar.readCalendar("a", startsAt.slice(0, 10)))[0].ended).toBe(true)
+      await expect(run("a", { type: "open" })).rejects.toThrow()
+      expect(media.open).not.toHaveBeenCalled()
+    })
+
+    it("作成者だけが編集・取り消しでき、その大会の登壇登録だけを削除する", async () => {
+      await reserve("a")
+      await reserve("b", second)
+      const [early, later] = await list()
+      expect(early).toMatchObject({ hostName: "登壇者", mine: true, live: false, ended: false })
+      expect(early).not.toHaveProperty("hostId")
+      expect(later.mine).toBe(false)
+      eventId = early.eventId
+      await register("b", "昼の発表")
+      const update = { type: "update", eventId, fields: slot("変更後", "11:30", "12:30") } as const
+      await expect(calendar.changeSchedule("b", update)).rejects.toThrow("権限")
+      await calendar.changeSchedule("a", update)
+      expect((await list())[0]).toMatchObject({ eventId, eventName: "変更後" })
+      await expect(run("a", { type: "open" })).rejects.toThrow("開始日時")
+      await expect(calendar.changeSchedule("host", { type: "delete", eventId })).rejects.toThrow(
+        "権限",
+      )
+      await calendar.changeSchedule("a", { type: "delete", eventId })
+      expect(await api.readEvent("a", eventId)).toBeNull()
+      await expect(register("b", "削除済み")).rejects.toThrow()
+      expect((await db.pool.query("select * from talk")).rowCount).toBe(0)
+      expect((await state()).eventId).toBe(later.eventId)
+      await reserve("b")
+    })
+
+    it("大会ごとに司会・登壇・配信権限を分離し、閉会時に次の大会の登壇登録を残す", async () => {
+      await reserve("b", second)
+      eventId = (await state()).eventId
+      await register("a", "次回の発表")
+      const nextId = eventId
+      const [nextTalk] = (await state()).talks
+      await reserve("a")
+      eventId = (await state()).eventId
+      expect((await api.readEvent("a", nextId))?.me.isHost).toBe(false)
+      expect((await api.readVenue("a")).me.isHost).toBe(true)
+      expect((await state()).me.isHost).toBe(false)
+      expect((await state()).talks).toEqual([])
+      await expect(run("a", { type: "cancel", id: nextTalk.id })).rejects.toThrow()
+      await db.pool.query(
+        "update venue set starts_at = now() - interval '1 minute' where event_id = $1",
+        [eventId],
+      )
+      await expect(run("host", { type: "open" })).rejects.toThrow("権限")
+      await run("a", { type: "open" })
+      await run("a", { type: "sync" })
+      expect(media.update).toHaveBeenLastCalledWith(eventId, "a", true, false, false)
+      await run("b", { type: "sync" })
+      expect(media.update).toHaveBeenLastCalledWith(eventId, "b", false, false, false)
+      await run("a", { type: "comment", body: "開会" })
+      expect(await api.readComments(eventId)).toMatchObject([{ isHost: true }])
+      expect(await api.readComments(nextId)).toEqual([])
+      expect(await api.readView()).toStrictEqual({
+        eventId,
+        eventName: first.name,
+        live: true,
+        lastTalkId: null,
+        talkTitle: null,
+      })
+      await expect(calendar.changeSchedule("a", { type: "delete", eventId })).rejects.toThrow(
+        "開催中",
+      )
+      await expect(run("b", { type: "close" })).rejects.toThrow("権限")
+      await run("a", { type: "close" })
+      await expect(run("a", { type: "open" })).rejects.toThrow()
+      expect(await api.readVenue("b")).toMatchObject({
+        eventId: nextId,
+        me: { isHost: true },
+        talks: [{ title: "次回の発表" }],
+      })
+      expect((await api.readVenue("a")).me.isHost).toBe(false)
+      expect((await api.readView()).eventId).toBe(nextId)
+
+      // 次回の開始時刻に進める。前回の司会にはマイク権限を引き継がない。
+      await db.pool.query(
+        "update venue set starts_at = now() - interval '2 hours', ends_at = now() - interval '1 hour' where event_id = $1",
+        [eventId],
+      )
+      eventId = nextId
+      await db.pool.query(
+        "update venue set starts_at = now() - interval '1 minute' where event_id = $1",
+        [eventId],
+      )
+      await run("b", { type: "open" })
+      await run("a", { type: "sync" })
+      expect(media.update).toHaveBeenLastCalledWith(eventId, "a", false, false, false)
+      await run("b", { type: "sync" })
+      expect(media.update).toHaveBeenLastCalledWith(eventId, "b", true, false, false)
+      await expect(run("a", { type: "close" })).rejects.toThrow("権限")
+    })
+
+    it("前の配信が続いている間は次の配信を開始できない", async () => {
+      await scheduleNow()
+      await run("host", { type: "open" })
+      await db.pool.query(
+        "update venue set starts_at = now() - interval '2 hours', ends_at = now() - interval '1 hour' where event_id = $1",
+        [eventId],
+      )
+      await reserve("a")
+      const [upcoming] = await list()
+      await db.pool.query(
+        "update venue set starts_at = now() - interval '1 minute' where event_id = $1",
+        [upcoming.eventId],
+      )
+      const open = () =>
+        api.execute("a", { eventId: upcoming.eventId, operation: { type: "open" } })
+      await expect(open()).rejects.toThrow("別の大会")
+      expect(media.open).toHaveBeenCalledTimes(1)
+      await run("host", { type: "close" })
+      await open()
+      expect((await state()).eventId).toBe(upcoming.eventId)
+    })
+  })
+
   it("開会前の配信やコメントを禁止し、開閉の操作は司会に限定する", async () => {
+    await scheduleNow()
     await expect(api.join("a", eventId)).rejects.toThrow()
     await expect(run("b", { type: "comment", body: "まだ？" })).rejects.toThrow()
     await expect(run("a", { type: "open" })).rejects.toThrow()
@@ -55,6 +291,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
   })
 
   it("公開画面では開催中だけ匿名で入室でき、発表中のタイトルと直近の弾幕だけを取得する", async () => {
+    await scheduleNow()
     await register("a", "発表 A")
     await register("b", "発表 B")
     const [{ id }] = (await state()).talks
@@ -92,6 +329,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
   })
 
   it("司会だけが開会前と開催中に大会名を変更でき、次回には引き継がない", async () => {
+    await scheduleNow()
     const rename = (id: string, name: string) => run(id, { type: "rename", name })
     expect((await state()).eventName).toBe("UniProject LT大会")
     await expect(rename("a", "無効")).rejects.toThrow()
@@ -114,6 +352,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
   })
 
   it("複数登録、編集、並べ替え、キャンセルの権限を確認する", async () => {
+    await scheduleNow()
     await register("a", "1")
     await register("a", "2")
     const [first, second] = (await state()).talks
@@ -133,6 +372,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
   })
 
   it("指名変更・解除後も本人だけが一度だけ開始でき、司会が強制終了できる", async () => {
+    await scheduleNow()
     await run("host", { type: "open" })
     await register("a", "A")
     await register("host", "H")
@@ -169,6 +409,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
   })
 
   it("LiveKit の権限変更や閉室に失敗したら DB を巻き戻す", async () => {
+    await scheduleNow()
     await run("host", { type: "open" })
     await register("a", "A")
     const [{ id }] = (await state()).talks
@@ -181,24 +422,24 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     expect((await state()).live).toBe(true)
   })
 
-  it("配信中に司会を解除しても登壇者の権限は発表終了まで維持する", async () => {
-    await register("a", "A")
+  it("旧司会も他の人が設定した大会では登壇者の権限だけを受け取る", async () => {
+    await scheduleNow("a")
+    await register("host", "A")
     const [{ id }] = (await state()).talks
-    await run("host", { type: "open" })
-    await api.setHost("a", true)
+    await run("a", { type: "open" })
+    await run("host", { type: "sync" })
+    expect(media.update).toHaveBeenLastCalledWith(eventId, "host", false, false, false)
     await run("a", { type: "call", id })
-    await run("a", { type: "start", id })
-    await api.setHost("a", false)
-    expect(media.update).toHaveBeenLastCalledWith(eventId, "a", false, true, true)
-    await expect(run("a", { type: "close" })).rejects.toThrow()
-    await run("a", { type: "finish", id })
-    expect(media.update).toHaveBeenLastCalledWith(eventId, "a", false, false, true)
-    vi.mocked(media.update).mockRejectedValueOnce(new Error("offline"))
-    await expect(api.setHost("a", true)).rejects.toThrow("offline")
-    expect((await api.readVenue("a")).me.isHost).toBe(false)
+    await run("host", { type: "start", id })
+    await run("host", { type: "sync" })
+    expect(media.update).toHaveBeenLastCalledWith(eventId, "host", false, true, false)
+    await expect(run("host", { type: "close" })).rejects.toThrow()
+    await run("host", { type: "finish", id })
+    expect(media.update).toHaveBeenLastCalledWith(eventId, "host", false, false, true)
   })
 
-  it("投稿時のサーバー情報を使い、閉会後はユーザー・司会権限とセッションだけ残す", async () => {
+  it("投稿時のサーバー情報を使い、閉会後は司会権限を解除してユーザーとセッションを残す", async () => {
+    await scheduleNow()
     await db.pool.query(
       `insert into session (id, token, user_id, expires_at) values ('s','test','host',now() + interval '1 hour')`,
     )
@@ -206,8 +447,6 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     await run("host", { type: "open" })
     await run("host", { type: "comment", body: "開始" })
     await run("b", { type: "comment", body: "拍手" })
-    await api.setHost("b", true)
-    expect(media.update).toHaveBeenCalledWith(eventId, "b", true, false, true)
     const history = await api.readComments(eventId)
     expect(history).toMatchObject([
       { author: "司会者", isHost: true, body: "開始" },
@@ -224,14 +463,20 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     await run("host", { type: "close" })
     expect(media.close).toHaveBeenCalledWith(eventId)
     const next = await state()
-    expect(next).toMatchObject({ live: false, talks: [], lastTalkId: null, me: { isHost: true } })
+    expect(next).toMatchObject({
+      live: false,
+      schedule: null,
+      talks: [],
+      lastTalkId: null,
+      me: { isHost: false },
+    })
     expect(next.eventId).not.toBe(eventId)
     expect((await db.pool.query("select * from comment")).rowCount).toBe(0)
     expect((await db.pool.query("select * from session")).rowCount).toBe(1)
     expect((await db.pool.query('select * from "user"')).rowCount).toBe(3)
     await expect(register("a", "前回のタブ")).rejects.toThrow()
     eventId = next.eventId
-    await run("host", { type: "open" })
+    await expect(run("host", { type: "open" })).rejects.toThrow()
     expect(await api.readComments(eventId)).toEqual([])
   })
 })

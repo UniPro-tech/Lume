@@ -1,12 +1,22 @@
+# 公開済みのイメージを使う本番構成。compose.prod.yaml でもこの設定を使う。
 services:
   app:
-    image: ghcr.io/unipro-tech/lume-app:latest
+    image: ghcr.io/unipro-tech/lume-app:${APP_TAG:-latest}
     init: true
-    env_file: .env
+    restart: unless-stopped
     environment:
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:5173}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
-      DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
+      UNIQUE_ISSUER: ${UNIQUE_ISSUER:-}
+      UNIQUE_CLIENT_ID: ${UNIQUE_CLIENT_ID:-}
+      UNIQUE_CLIENT_SECRET: ${UNIQUE_CLIENT_SECRET:-}
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL:?DATABASE_URL is required}}
+      LIVEKIT_API_URL: ${LIVEKIT_API_URL:-http://livekit:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?LIVEKIT_API_KEY is required}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is required}
+      LIVEKIT_WS_URL: ${LIVEKIT_WS_URL:-ws://127.0.0.1:7880}
       NODECG_URL: ${NODECG_URL:-http://nodecg:9090}
+      RES_OPTIONS: ${RES_OPTIONS:-}
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:
@@ -18,19 +28,17 @@ services:
         condition: service_started
 
   nodecg:
-    image: ghcr.io/unipro-tech/lume-nodecg:latest
+    image: ghcr.io/unipro-tech/lume-nodecg:${NODECG_TAG:-latest}
     init: true
-    ports:
-      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
 
   db:
     image: postgres:18-alpine
-    ports:
-      - "127.0.0.1:15432:5432"
+    restart: unless-stopped
     environment:
       POSTGRES_DB: lume
       POSTGRES_USER: lume
-      POSTGRES_PASSWORD: lume
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lume}
     volumes:
       - database:/var/lib/postgresql
     healthcheck:
@@ -41,12 +49,13 @@ services:
 
   livekit:
     image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is required}"
       LIVEKIT_CONFIG: |
         port: 7880
         rtc:
-          node_ip: ${LIVEKIT_NODE_IP}
+          node_ip: ${LIVEKIT_NODE_IP:-127.0.0.1}
           use_external_ip: false
           advertise_internal_ip: true
           tcp_port: 7881
@@ -55,8 +64,8 @@ services:
           auto_create: false
     ports:
       - "127.0.0.1:7880:7880"
-      - "127.0.0.1:7881:7881"
-      - "127.0.0.1:7882:7882/udp"
+      - "${LIVEKIT_MEDIA_BIND_IP:-127.0.0.1}:7881:7881"
+      - "${LIVEKIT_MEDIA_BIND_IP:-127.0.0.1}:7882:7882/udp"
 
 volumes:
   database:

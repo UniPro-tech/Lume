@@ -15,6 +15,20 @@
       "when": 1798041304479,
       "tag": "0001_event_name",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798187880455,
+      "tag": "0002_tournament_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798198277744,
+      "tag": "0003_live_requires_schedule",
+      "breakpoints": true
     }
   ]
 }

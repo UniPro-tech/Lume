@@ -1,0 +1,28 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { getCalendar, updateCalendar } from "../api"
+import type { ScheduleCommand } from "../model"
+
+export function useCalendar(from: string) {
+  return useQuery({
+    queryKey: ["calendar", from],
+    queryFn: ({ signal }) => getCalendar({ data: { from }, signal }),
+    refetchInterval: 10_000,
+    gcTime: 0,
+  })
+}
+
+export function useScheduleChange(onSuccess?: (data: ScheduleCommand) => void) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (data: ScheduleCommand) => {
+      const result = await updateCalendar({ data })
+      if (result.error) throw new Error(result.error)
+    },
+    onSuccess: (_, data) => onSuccess?.(data),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["calendar"] }),
+        client.invalidateQueries({ queryKey: ["venue"] }),
+      ]),
+  })
+}

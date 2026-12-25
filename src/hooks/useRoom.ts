@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { ConnectionState, Room, RoomEvent, Track } from "livekit-client"
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import { getTicket, getViewTicket, runCommand } from "../api"
+import { HOST_ATTRIBUTE } from "../model"
 
 export function useRoom(eventId: string, { viewOnly = false } = {}) {
   const [room] = useState(() => new Room())
@@ -47,6 +48,7 @@ export function useRoom(eventId: string, { viewOnly = false } = {}) {
       RoomEvent.LocalTrackUnpublished,
       RoomEvent.AudioPlaybackStatusChanged,
       RoomEvent.ParticipantPermissionsChanged,
+      RoomEvent.ParticipantAttributesChanged,
       RoomEvent.ParticipantConnected,
       RoomEvent.ParticipantDisconnected,
     ] as const
@@ -89,7 +91,8 @@ export function useRoom(eventId: string, { viewOnly = false } = {}) {
   const connected = room.state === ConnectionState.Connected
   const reconnecting =
     room.state === ConnectionState.Reconnecting || room.state === ConnectionState.SignalReconnecting
-  const tracks = Array.from(room.remoteParticipants.values()).flatMap((participant) =>
+  const participants = Array.from(room.remoteParticipants.values())
+  const tracks = participants.flatMap((participant) =>
     Array.from(participant.trackPublications.values()).flatMap((pub) =>
       pub.track && !pub.isMuted ? [pub.track] : [],
     ),
@@ -101,6 +104,10 @@ export function useRoom(eventId: string, { viewOnly = false } = {}) {
     connect,
     joining,
     error,
+    hostMicOn: participants.some((participant) => {
+      const mic = participant.getTrackPublication(Track.Source.Microphone)
+      return mic?.track && !mic.isMuted && participant.attributes[HOST_ATTRIBUTE] === "true"
+    }),
     audio: tracks.filter((t) => t.source === Track.Source.Microphone),
     screen: tracks.find((t) => t.source === Track.Source.ScreenShare),
   }

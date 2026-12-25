@@ -23,11 +23,17 @@ export function DialogContent({
   )
 }
 
-export function DialogActions({ submitLabel }: { submitLabel: string }) {
+export function DialogActions({
+  submitLabel,
+  disabled = false,
+}: {
+  submitLabel: string
+  disabled?: boolean
+}) {
   return (
     <div className="flex items-center justify-between gap-2">
       <Dialog.Close>キャンセル</Dialog.Close>
-      <Button type="submit" className="btn-primary">
+      <Button type="submit" className="btn-primary" disabled={disabled}>
         {submitLabel}
       </Button>
     </div>

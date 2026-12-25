@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as HallRouteRouteImport } from './routes/_hall/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ViewRouteImport } from './routes/view'
+import { Route as HallCalendarRouteImport } from './routes/_hall/calendar'
 import { Route as HallLiveRouteImport } from './routes/_hall/live'
 import { Route as HallVenueRouteImport } from './routes/_hall/venue'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -36,6 +37,11 @@ const ViewRoute = ViewRouteImport.update({
   id: '/view',
   path: '/view',
   getParentRoute: () => rootRouteImport,
+} as any)
+const HallCalendarRoute = HallCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => HallRouteRoute,
 } as any)
 const HallLiveRoute = HallLiveRouteImport.update({
   id: '/live',
@@ -62,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
+  '/calendar': typeof HallCalendarRoute
   '/live': typeof HallLiveRoute
   '/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
+  '/calendar': typeof HallCalendarRoute
   '/live': typeof HallLiveRoute
   '/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -82,6 +90,7 @@ export interface FileRoutesById {
   '/_hall': typeof HallRouteRouteWithChildren
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
+  '/_hall/calendar': typeof HallCalendarRoute
   '/_hall/live': typeof HallLiveRoute
   '/_hall/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -93,6 +102,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/view'
+    | '/calendar'
     | '/live'
     | '/venue'
     | '/api/auth/$'
@@ -102,6 +112,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/view'
+    | '/calendar'
     | '/live'
     | '/venue'
     | '/api/auth/$'
@@ -112,6 +123,7 @@ export interface FileRouteTypes {
     | '/_hall'
     | '/login'
     | '/view'
+    | '/_hall/calendar'
     | '/_hall/live'
     | '/_hall/venue'
     | '/api/auth/$'
@@ -157,6 +169,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ViewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_hall/calendar': {
+      id: '/_hall/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof HallCalendarRouteImport
+      parentRoute: typeof HallRouteRoute
+    }
     '/_hall/live': {
       id: '/_hall/live'
       path: '/live'
@@ -189,11 +208,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface HallRouteRouteChildren {
+  HallCalendarRoute: typeof HallCalendarRoute
   HallLiveRoute: typeof HallLiveRoute
   HallVenueRoute: typeof HallVenueRoute
 }
 
 const HallRouteRouteChildren: HallRouteRouteChildren = {
+  HallCalendarRoute: HallCalendarRoute,
   HallLiveRoute: HallLiveRoute,
   HallVenueRoute: HallVenueRoute,
 }

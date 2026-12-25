@@ -1,0 +1,4 @@
+allowBuilds:
+  esbuild: true
+  '@tanstack/react-router': false
+  '@tanstack/react-start': false

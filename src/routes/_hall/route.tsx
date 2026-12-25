@@ -1,4 +1,5 @@
 import { Button } from "@base-ui/react/button"
+import { skipToken, useQuery } from "@tanstack/react-query"
 import {
   createFileRoute,
   Link,
@@ -6,10 +7,11 @@ import {
   Outlet,
   useLocation,
   useRouter,
+  useSearch,
 } from "@tanstack/react-router"
-import { ListOrdered, MonitorPlay, Play, Radio, Square, X } from "lucide-react"
+import { CalendarDays, ListOrdered, MonitorPlay, Play, Radio, Square, X } from "lucide-react"
 import { lazy, Suspense } from "react"
-import type { Venue } from "../../api"
+import { getEvent, type Venue } from "../../api"
 import { Brand, Loading, Logout } from "../../components/Account"
 import { ConfirmAction } from "../../components/Dialogs"
 import { EventName } from "../../components/EventName"
@@ -25,35 +27,61 @@ function HallLayout() {
   if (!query.data) return <Loading query={query} />
   const { state } = query.data
   if (!state) {
-    const next = router.state.location.pathname === "/live" ? "/live" : undefined
-    return <Navigate to="/login" search={{ next }} replace />
+    const { pathname: path, search } = router.state.location
+    const next = path === "/live" || path === "/calendar" ? path : undefined
+    const event = path === "/venue" ? search.event : undefined
+    return <Navigate to="/login" search={{ next, event }} replace />
   }
-  return <Hall key={state.eventId + state.me.id} state={state} offline={query.isError} />
+  return <Hall key={state.me.id} current={state} offline={query.isError} />
 }
 
-function Hall({ state, offline }: { state: Venue; offline: boolean }) {
-  const { me, live, eventId } = state
-  const actions = useActions(eventId)
+function Hall({ current, offline }: { current: Venue; offline: boolean }) {
   const navigate = Route.useNavigate()
-  const onLivePage = useLocation({ select: (location) => location.pathname === "/live" })
+  const path = useLocation({ select: (location) => location.pathname })
+  const onLivePage = path === "/live"
+  const calendar = path === "/calendar"
+  const event = useSearch({ from: "/_hall/venue", shouldThrow: false })?.event
+  const selected = event !== current.eventId ? event : undefined
+  const other = useQuery({
+    queryKey: ["venue", selected],
+    queryFn: selected
+      ? ({ signal }) => getEvent({ data: { eventId: selected }, signal })
+      : skipToken,
+    refetchInterval: 5000,
+    gcTime: 0,
+  })
+  const state = other.data ?? current
+  const { me, live, eventId } = state
+  const streamActions = useActions(current.eventId)
+  const eventActions = useActions(eventId)
+  const actions = selected ? eventActions : streamActions
+  const unavailable = selected && !other.data
+  const showEvent = !calendar && !unavailable && !!state.schedule
+  const canStart = !current.live && state.schedule?.canStart
   return (
     <HallContext value={{ state, actions }}>
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex min-h-[70px] w-[92%] max-w-[1180px] flex-wrap items-center justify-between gap-1.5 pt-3 lg:gap-2.5 lg:pt-0">
           <div className="flex items-center gap-1.5 sm:gap-4">
             <Brand />
-            <span
-              data-live={live}
-              className="tag flex items-center gap-1.5 rounded-full data-[live=true]:bg-live-soft data-[live=true]:text-live"
-            >
-              <span className="size-1.75 rounded-full bg-current" />
-              {live ? "開催中" : "開催前"}
-            </span>
+            {(showEvent || (calendar && current.live)) && (
+              <span
+                data-live={live}
+                className="tag flex items-center gap-1.5 rounded-full data-[live=true]:bg-live-soft data-[live=true]:text-live"
+              >
+                <span className="size-1.75 rounded-full bg-current" />
+                {live ? "開催中" : "開催前"}
+              </span>
+            )}
           </div>
           <nav
             aria-label="メイン"
             className="order-last flex w-full items-center justify-center gap-1 pb-2 lg:order-none lg:w-auto lg:pb-0"
           >
+            <Link to="/calendar" className="nav-link">
+              <CalendarDays size={17} />
+              カレンダー
+            </Link>
             <Link to="/venue" className="nav-link">
               <ListOrdered size={17} />
               会場
@@ -64,7 +92,7 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
             </Link>
           </nav>
           <div className="flex items-center gap-1.5 sm:gap-2.5">
-            {me.isHost && <span className="tag bg-host-soft text-host">司会</span>}
+            {showEvent && me.isHost && <span className="tag bg-host-soft text-host">司会</span>}
             <span className="max-w-[19vw] truncate text-sm font-semibold sm:max-w-[25vw]">
               {me.name}
             </span>
@@ -73,50 +101,61 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
         </div>
       </header>
       <main className="mx-auto grid w-[92%] max-w-[1180px] grid-cols-1 gap-4 pt-5 pb-18 sm:gap-5.5 sm:pt-8.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <EventName />
-          {onLivePage && (
-            <Link
-              to="/view"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold hover:bg-subtle"
-            >
-              <MonitorPlay size={17} />
-              配信画面だけを開く
-            </Link>
-          )}
-          {me.isHost &&
-            (live ? (
-              <ConfirmAction
-                className="btn-danger"
-                disabled={actions.busy}
-                heading="大会を終了"
-                description={`「${state.eventName}」を終了しますか？ 配信が停止し、登壇リストとコメントがすべて削除され、大会名が初期値に戻ります。`}
-                confirmLabel="終了する"
-                onConfirm={async () => {
-                  if (await actions.run({ type: "close" }))
-                    await navigate({ to: "/venue", replace: true })
-                }}
+        {showEvent && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <EventName key={eventId} />
+            {onLivePage && (
+              <Link
+                to="/view"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold hover:bg-subtle"
               >
-                <Square size={15} />
-                大会を終了
-              </ConfirmAction>
-            ) : (
-              <Button
-                className="border-transparent bg-ink text-white hover:bg-[#454542]"
-                disabled={actions.busy}
-                onClick={async () => {
-                  if (await actions.run({ type: "open" })) await navigate({ to: "/live" })
-                }}
-              >
-                <Play size={15} />
-                大会を開始
-              </Button>
-            ))}
-        </div>
-        {offline && <p role="alert">接続が不安定です。会場の情報を再取得しています。</p>}
-        {actions.error && (
+                <MonitorPlay size={17} />
+                配信画面だけを開く
+              </Link>
+            )}
+            {me.isHost &&
+              (live ? (
+                <ConfirmAction
+                  className="btn-danger"
+                  disabled={actions.busy}
+                  heading="大会を終了"
+                  description={`「${state.eventName}」を終了しますか？ 配信が停止し、この大会の登壇リストとコメントが削除されます。`}
+                  confirmLabel="終了する"
+                  onConfirm={async () => {
+                    if (await actions.run({ type: "close" }))
+                      await navigate({ to: "/venue", replace: true })
+                  }}
+                >
+                  <Square size={15} />
+                  大会を終了
+                </ConfirmAction>
+              ) : (
+                <Button
+                  className="border-transparent bg-ink text-white hover:bg-[#454542]"
+                  disabled={actions.busy || !canStart}
+                  onClick={async () => {
+                    if (await actions.run({ type: "open" })) await navigate({ to: "/live" })
+                  }}
+                >
+                  <Play size={15} />
+                  大会を開始
+                </Button>
+              ))}
+          </div>
+        )}
+        {showEvent && me.isHost && !live && !canStart && (
+          <p>
+            {current.live
+              ? "別の大会が開催中です。終了までお待ちください。"
+              : "開始日時になると、大会を開始できます。"}
+          </p>
+        )}
+        {(offline || other.isError) && (
+          <p role="alert">接続が不安定です。会場の情報を再取得しています。</p>
+        )}
+        {!calendar && actions.error && (
           <div className="flex items-center justify-between gap-2" role="alert">
             {actions.error}
             <Button className="btn-quiet" aria-label="閉じる" onClick={actions.reset}>
@@ -126,13 +165,13 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
         )}
         <div
           className={
-            live && onLivePage
+            current.live && onLivePage
               ? "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]"
               : "contents"
           }
         >
           {/* 画面を移動しても同じ Room とマイク・画面共有を維持する。 */}
-          {live && (
+          {current.live && (
             <Suspense
               fallback={
                 onLivePage && (
@@ -142,10 +181,39 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
                 )
               }
             >
-              <Stage state={state} actions={actions} compact={!onLivePage} />
+              <Stage
+                key={current.eventId}
+                state={current}
+                actions={streamActions}
+                compact={!onLivePage}
+              />
             </Suspense>
           )}
-          <Outlet />
+          {unavailable ? (
+            other.data === null ? (
+              <div className="panel grid justify-items-center gap-3 p-8">
+                <p>この大会は終了したか、取り消されました。</p>
+                <Link to="/calendar" className="font-semibold underline">
+                  カレンダーに戻る
+                </Link>
+              </div>
+            ) : (
+              <Loading query={other} />
+            )
+          ) : !calendar && !state.schedule ? (
+            <section className="panel grid justify-items-center gap-4 px-5 py-12 text-center">
+              <CalendarDays size={36} className="text-muted" />
+              <h1 className="text-xl">開催予定の大会はありません</h1>
+              <Link
+                to="/calendar"
+                className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#454542]"
+              >
+                カレンダーで大会を設定
+              </Link>
+            </section>
+          ) : (
+            <Outlet key={calendar ? "calendar" : eventId} />
+          )}
         </div>
       </main>
     </HallContext>

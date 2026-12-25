@@ -1,13 +1,15 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start"
 import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/server"
-import { commandInput, commentsInput, eventInput } from "./model"
+import { calendarInput, commandInput, commentsInput, eventInput, scheduleCommand } from "./model"
 import { auth, configured } from "./server/auth"
+import { changeSchedule, readCalendar } from "./server/calendar"
 import { nodecgAvailable } from "./server/nodecg"
 import {
   execute,
   join,
   readComments,
   readDanmaku,
+  readEvent,
   readVenue,
   readView,
   VenueError,
@@ -49,6 +51,14 @@ export const getVenue = api({ method: "GET" }).handler(async () => {
   return { configured, state: id ? await readVenue(id) : null }
 })
 
+export const getEvent = api({ method: "GET" })
+  .validator(eventInput)
+  .handler(async ({ data }) => readEvent(await requireUser(), data.eventId))
+
+export const getCalendar = api({ method: "GET" })
+  .validator(calendarInput)
+  .handler(async ({ data }) => readCalendar(await requireUser(), data.from))
+
 export const getComments = api({ method: "GET" })
   .validator(commentsInput)
   .handler(async ({ data }) => {
@@ -56,17 +66,23 @@ export const getComments = api({ method: "GET" })
     return readComments(data.eventId, data.afterId)
   })
 
+async function perform(action: (userId: string) => Promise<void>) {
+  try {
+    await action(await requireUser())
+    return { error: null }
+  } catch (error) {
+    if (error instanceof VenueError) return { error: error.message }
+    throw error
+  }
+}
+
 export const runCommand = api({ method: "POST" })
   .validator(commandInput)
-  .handler(async ({ data }) => {
-    try {
-      await execute(await requireUser(), data)
-      return { error: null }
-    } catch (error) {
-      if (error instanceof VenueError) return { error: error.message }
-      throw error
-    }
-  })
+  .handler(({ data }) => perform((userId) => execute(userId, data)))
+
+export const updateCalendar = api({ method: "POST" })
+  .validator(scheduleCommand)
+  .handler(({ data }) => perform((userId) => changeSchedule(userId, data)))
 
 export const getTicket = api({ method: "POST" })
   .validator(eventInput)
@@ -89,3 +105,4 @@ export const getViewTicket = api({ method: "POST" })
 export type ViewState = Awaited<ReturnType<typeof getView>>
 export type Venue = NonNullable<Awaited<ReturnType<typeof getVenue>>["state"]>
 export type Talk = Venue["talks"][number]
+export type CalendarEvent = Awaited<ReturnType<typeof getCalendar>>[number]

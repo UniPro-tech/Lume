@@ -3,6 +3,8 @@ services:
     build:
       context: .
       target: e2e
+      args:
+        RES_OPTIONS: ${RES_OPTIONS:-}
     init: true
     depends_on:
       db:
@@ -11,11 +13,8 @@ services:
         condition: service_started
       nodecg:
         condition: service_started
-    volumes:
-      - .:/app
-      - dependencies:/app/node_modules
     environment:
-      DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
+      DATABASE_URL: postgresql://lume:lume@db:5432/lume
       NODECG_URL: http://nodecg:9090
       LIVEKIT_API_URL: http://livekit:7880
       LIVEKIT_WS_URL: ws://livekit:7880

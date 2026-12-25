@@ -1,0 +1,75 @@
+import { and, DrizzleQueryError, eq, gt, lt, sql } from "drizzle-orm"
+import { fromJapanTime, shiftDay } from "../calendar"
+import type { ScheduleCommand } from "../model"
+import { db } from "./db"
+import { user, venue } from "./schema"
+import { lockVenue, requireCondition, VenueError } from "./venue"
+
+export async function readCalendar(userId: string, from: string) {
+  const start = fromJapanTime(`${from}T00:00`)
+  const end = fromJapanTime(`${shiftDay(from, 42)}T00:00`)
+  const events = await db
+    .select({
+      eventId: venue.eventId,
+      eventName: venue.eventName,
+      startsAt: venue.startsAt,
+      endsAt: venue.endsAt,
+      hostName: user.name,
+      mine: sql<boolean>`${venue.hostId} = ${userId}`,
+      live: venue.live,
+      ended: sql<boolean>`${venue.closed} OR (NOT ${venue.live} AND ${venue.endsAt} <= now())`,
+    })
+    .from(venue)
+    .innerJoin(user, eq(user.id, venue.hostId))
+    .where(and(lt(venue.startsAt, end), gt(venue.endsAt, start)))
+    .orderBy(venue.startsAt)
+  return events.map(({ startsAt, endsAt, ...event }) => {
+    requireCondition(startsAt && endsAt)
+    return { ...event, startsAt, endsAt }
+  })
+}
+
+export async function changeSchedule(userId: string, command: ScheduleCommand) {
+  try {
+    await db.transaction(async (tx) => {
+      let previousStart: Date | null = null
+      if (command.type !== "create") {
+        const state = await lockVenue(tx, command.eventId)
+        requireCondition(state.hostId === userId)
+        requireCondition(!state.live, "開催中の大会は変更・取り消しできません")
+        if (command.type === "delete") {
+          await tx.delete(venue).where(eq(venue.eventId, command.eventId))
+          return
+        }
+        previousStart = state.startsAt
+      }
+      const { name, startsAt, endsAt } = command.fields
+      const start = fromJapanTime(startsAt)
+      const end = fromJapanTime(endsAt)
+      requireCondition(start < end, "終了日時は開始日時より後にしてください")
+      const now = Date.now()
+      requireCondition(
+        start.getTime() === previousStart?.getTime() ||
+          start.getTime() >= Math.floor(now / 60_000) * 60_000,
+        "開始日時が過ぎています",
+      )
+      requireCondition(end.getTime() > now, "終了日時が過ぎています")
+      const values = { eventName: name, startsAt: start, endsAt: end }
+      if (command.type === "create") {
+        await tx.insert(venue).values({ ...values, hostId: userId })
+      } else {
+        await tx.update(venue).set(values).where(eq(venue.eventId, command.eventId))
+      }
+    })
+  } catch (error) {
+    if (
+      error instanceof DrizzleQueryError &&
+      error.cause &&
+      "constraint" in error.cause &&
+      error.cause.constraint === "no_overlapping_events"
+    ) {
+      throw new VenueError("他の大会と時間が重なっています。日時を変更してください")
+    }
+    throw error
+  }
+}

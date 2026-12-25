@@ -25,6 +25,7 @@
 | `UNIQUE_CLIENT_SECRET`                  | 機密クライアントのシークレット                                                                      |
 | `DATABASE_URL`                          | (開発用・オプション) 開発用ホストから見た PostgreSQL の Database URL                                |
 | `COMPOSE_DATABASE_URL`                  | 本番環境の PostgreSQL の Database URL                                                               |
+| `POSTGRES_PASSWORD`                     | 本番用 PostgreSQL の初期パスワード。既存の DB は初期化時のパスワードを使います                      |
 | `LIVEKIT_API_URL`                       | LiveKit サーバーの URL                                                                              |
 | `LIVEKIT_WS_URL`                        | ブラウザ用の接続先 `ws://127.0.0.1:7880`                                                            |
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit と app が共有する API キーと秘密値。`LIVEKIT_API_SECRET` については 32byte 以上のランダム値 |
@@ -32,6 +33,10 @@
 | `NODECG_URL`                            | NodeCG サーバーの URL                                                                               |
 
 ### Quick Start: Use with Docker
+
+開発は `make dev` で起動し、[http://localhost:5174](http://localhost:5174) を開きます。`.env` がなければ自動生成します。ログインには UniQUE の設定が必要です。
+
+#### 初期設定
 
 1. `.env` の初期値を生成する
 
@@ -41,8 +46,26 @@
    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app node:24-bookworm-slim node scripts/init-env.mjs
    ```
 
-2. OIDCの設定を `.env` に追記する
-3. `docker compose up -d`
+2. OIDCの設定を `.env` に追記する。UniQUE に開発用の `http://localhost:5174/api/auth/callback/unique` と本番用の `https://<公開ホスト名>/api/auth/callback/unique` を登録します。
+3. 以下から起動する環境を選ぶ。設定変更後も同じコマンドで反映できます。起動時に DB マイグレーションを実行します。
+
+| 用途                         | コマンド         | Docker Compose で直接実行する場合                       |
+| ---------------------------- | ---------------- | ------------------------------------------------------- |
+| 開発                         | `make dev`       | `docker compose -f compose.dev.yaml up --build --wait`  |
+| 本番へ手元のコードを反映     | `make prod`      | `docker compose -f compose.prod.yaml up --build --wait` |
+| 本番へ公開済みイメージを反映 | `make prod-pull` | `docker compose up --pull always --wait`                |
+
+#### 開発
+
+- `src/` の編集は Vite が自動反映します。`public/` と `nodecg/graphics/` もホストのファイルを読み込みます。依存関係・マイグレーション・NodeCG 拡張の変更も監視する場合は `make dev-watch` で起動します。
+- `make dev` では `.env.dev` があれば開発専用の設定として使います。Compose を直接使う場合は `docker compose --env-file .env.dev -f compose.dev.yaml …` と指定します。5173 番が空いていて既存のコールバックを使う場合は `DEV_APP_PORT=5173 make dev` で起動できます。
+- 開発専用の DB は `127.0.0.1:15433`、NodeCG は `127.0.0.1:9091`、LiveKit は TCP 7890・7891 と UDP 7892 を使います。`make e2e` でブラウザテスト、`make dev-logs` でログ確認、`make dev-down` で停止できます。
+
+#### 本番
+
+- `make prod` は現在の作業ツリーからアプリと NodeCG をビルドします。アプリはビルド済みの `dist/` を配信します。`make prod-pull` は GitHub Container Registry の公開版を使います。`APP_TAG` と `NODECG_TAG` の既定値は `latest` です。
+- 両方の本番構成は従来の `database` ボリュームを共用します。既存のディレクトリと Compose プロジェクト名を維持してください。`make prod-logs` でログを確認し、`make prod-down` でデータを残して停止できます。配信中の更新は接続が切れる場合があります。
+- 外部公開時は `BETTER_AUTH_URL` と `LIVEKIT_WS_URL` を公開 URL に合わせ、HTTPS と WSS をそれぞれホストの `127.0.0.1:5173` と `127.0.0.1:7880` に転送します。`LIVEKIT_NODE_IP` は視聴者から届く IP、`LIVEKIT_MEDIA_BIND_IP` はホストで TCP 7881 と UDP 7882 を受ける IP に設定します。DB と NodeCG のポートは本番ではホストに公開しません。
 
 ## How to use
 
@@ -51,7 +74,19 @@
 > [!INFO]
 > WIP
 
-<!--もっとわかりやすく簡潔に書きたい by @yuito-it
+### カレンダーで大会を設定する
+
+1. ログイン後に「カレンダー」(`/calendar`) で日付を選び、「大会を設定」から大会名と開始・終了日時を日本時間で入力します。前の大会が終了する時刻から次の予約を入れられます。
+2. 予約した人がその大会の司会になります。開催前は司会が予定を編集・取り消しできます。参加者は予定の「会場を開く」から大会ごとに登壇登録できます。
+3. 開始日時になったら、司会が会場で「大会を開始」を押します。終了予定時刻を過ぎても配信は続きます。次の大会を開始するには、前の司会が「大会を終了」を押してください。
+
+開会・閉会の挨拶は「配信に参加」して「司会マイクをオン」を押すだけで話せます。登壇登録や画面共有は不要です。挨拶が終わったら「司会マイクをオフ」を押してください。司会の権限は大会ごとに切り替わります。
+
+「会場」には開催中の大会、または次に予定されている大会が表示されます。どちらもないときは、以前に司会を務めた人も含めて誰も司会になりません。`pnpm host list` で開催中・開催予定の大会と司会を確認できます。
+
+旧版から更新する場合は、カレンダーに登録していない大会を先に終了してください。移行時に旧会場の開催中フラグが解除されます。
+
+<!--もっとわかりやすく簡潔に書きたい by @yuito-it -->
 
 [トップページ](http://localhost:5173/) からはログイン済みなら会場、未ログインならログイン画面に移動します。各画面の URL は毎回同じです。視聴専用の `/view` はログイン不要です。`/venue`、`/live` を直接開いた場合は、ログイン後にその画面へ戻ります。
 
