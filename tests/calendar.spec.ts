@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test"
-import { dayKey, monthStart } from "../src/calendar"
+import { dayKey, japanTime, monthStart } from "../src/calendar"
 import { button, confirmAction, link, login, register, test } from "./e2e"
 
 async function announce(host: Page, member: Page, viewer: Page) {
@@ -17,6 +17,72 @@ async function announce(host: Page, member: Page, viewer: Page) {
   }
   await expect(viewer.getByText("guest")).toHaveCount(0)
 }
+
+test("ログインに失敗しても再試行でカレンダーや指定した大会に戻る", async ({
+  browser,
+  database,
+}) => {
+  await database.pool.query(
+    `insert into "user" (id, name, email) values ('owner', '司会', 'owner@example.org')`,
+  )
+  const { rows } = await database.pool.query(
+    `insert into venue (host_id, starts_at, ends_at)
+     values ('owner', now(), now() + interval '1 hour') returning event_id`,
+  )
+  for (const path of ["/calendar", `/venue?event=${rows[0].event_id}`, "/live"]) {
+    const page = await browser.newPage()
+    try {
+      await page.goto(path)
+      await button(page, "UniQUEでログイン").click()
+      await expect(link(page, "guest")).toBeVisible()
+      const params = new URL(page.url()).searchParams
+      const callback = new URL(params.get("redirect_uri") ?? "")
+      callback.searchParams.set("state", params.get("state") ?? "")
+      callback.searchParams.set("error", "access_denied")
+      await page.goto(callback.href)
+      await expect(page.getByRole("alert")).toContainText("ログインに失敗しました")
+      await button(page, "UniQUEでログイン").click()
+      await link(page, "guest").click()
+      await expect(page).toHaveURL(path)
+    } finally {
+      await page.close()
+    }
+  }
+})
+
+test("大会の切り替えでエラーを消し、未開催の大会は登録を残して再設定できる", async ({
+  page,
+  database,
+}) => {
+  await login(page, "host")
+  await database.pool.query(
+    `insert into venue (event_name, host_id, starts_at, ends_at)
+     select '延期する大会', id, now() - interval '1 hour', now() + interval '1 hour' from "user"`,
+  )
+  await page.reload()
+  await register(page, "残す登壇")
+  await register(page, "削除する登壇")
+  // 削除の確認中に別の端末で削除され、操作が失敗した状態を作る。
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "削除する登壇" })
+    .getByRole("button", { name: "登録を削除" })
+    .click()
+  await database.pool.query("delete from talk where title = '削除する登壇'")
+  await button(page, "削除する").click()
+  await expect(page.getByRole("alert")).toContainText("大会の状態が変わりました")
+  await database.pool.query("update venue set ends_at = now() where host_id is not null")
+  await expect(page.getByText("開催予定の大会はありません")).toBeVisible()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await link(page, "カレンダー").click()
+  await expect(page.getByRole("article")).toContainText("未開催")
+  await button(page, "編集").click()
+  const start = japanTime(new Date(Date.now() + 86_400_000))
+  await page.getByLabel("開始日時").fill(start)
+  await button(page, "保存する").click()
+  await link(page, "会場を開く").click()
+  await expect(page.getByRole("listitem")).toContainText("残す登壇")
+})
 
 test("カレンダーから大会を設定し、作成者がその大会だけを進行する", async ({
   browser,
@@ -130,8 +196,10 @@ test("カレンダーから大会を設定し、作成者がその大会だけ�
     await expect(owner.getByRole("banner")).toContainText("司会")
     await link(owner, "カレンダー").click()
     await button(owner, "次の月").click()
+    const special = owner.getByRole("article").filter({ hasText: "新春LT大会 特別編" })
+    await expect(special).toBeVisible()
     await confirmAction(owner, "取り消し", "取り消す")
-    await expect(owner.getByRole("article")).toHaveCount(0)
+    await expect(special).toHaveCount(0)
     await link(owner, "会場").click()
     await expect(owner.getByText("開催予定の大会はありません")).toBeVisible()
     await expect(owner.getByRole("banner")).not.toContainText("司会")

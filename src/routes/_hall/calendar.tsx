@@ -142,7 +142,7 @@ function CalendarPage() {
                   <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted">
                     <Clock3 size={15} /> {formatPeriod(event.startsAt, event.endsAt)}
                     {event.live && <span className="tag bg-live-soft text-live">開催中</span>}
-                    {event.ended && <span className="tag">終了</span>}
+                    {event.ended && <span className="tag">{event.closed ? "終了" : "未開催"}</span>}
                   </div>
                   <h3 className="text-lg wrap-anywhere">{event.eventName}</h3>
                   <p className="flex items-center gap-1.5 text-sm wrap-anywhere">
@@ -158,7 +158,7 @@ function CalendarPage() {
                       会場を開く <ArrowRight size={16} />
                     </Link>
                   )}
-                  {event.mine && !event.live && !event.ended && (
+                  {event.mine && !event.live && !event.closed && (
                     <div className="flex justify-between">
                       <ScheduleDialog day={day} event={event} events={events} onSaved={setDay} />
                       <ConfirmAction

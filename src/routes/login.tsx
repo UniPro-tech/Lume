@@ -14,12 +14,11 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const query = useVenue()
-  const { next = "/venue", event } = Route.useSearch()
+  const { next, event } = Route.useSearch()
   if (!query.data) return <Loading query={query} />
-  if (event && next === "/venue") {
-    if (query.data.state) return <Navigate to="/venue" search={{ event }} replace />
-    return <Login configured={query.data.configured} callbackURL={`/venue?event=${event}`} />
+  if (query.data.state) {
+    if (next) return <Navigate to={next} replace />
+    return <Navigate to="/venue" search={{ event }} replace />
   }
-  if (query.data.state) return <Navigate to={next} replace />
-  return <Login configured={query.data.configured} callbackURL={next} />
+  return <Login configured={query.data.configured} next={next} event={event} />
 }

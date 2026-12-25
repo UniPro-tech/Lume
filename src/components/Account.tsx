@@ -24,7 +24,9 @@ export function Loading({ query }: { query: { isError: boolean; refetch: () => v
   )
 }
 
-export function Login({ configured, callbackURL }: { configured: boolean; callbackURL: string }) {
+type LoginProps = { configured: boolean; next?: "/live" | "/calendar"; event?: string }
+
+export function Login({ configured, next, event }: LoginProps) {
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(() =>
     new URLSearchParams(window.location.search).has("error"),
@@ -33,10 +35,13 @@ export function Login({ configured, callbackURL }: { configured: boolean; callba
     setPending(true)
     setFailed(false)
     try {
+      const retry = new URLSearchParams()
+      if (next) retry.set("next", next)
+      else if (event) retry.set("event", event)
       const result = await auth.signIn.social({
         provider: "unique",
-        callbackURL,
-        errorCallbackURL: "/login?error=login",
+        callbackURL: next ?? (event ? `/venue?event=${event}` : "/venue"),
+        errorCallbackURL: retry.size ? `/login?${retry}` : "/login",
       })
       if (result.error) setFailed(true)
     } catch {

@@ -14,7 +14,8 @@ services:
       nodecg:
         condition: service_started
     environment:
-      DATABASE_URL: postgresql://lume:${POSTGRES_PASSWORD:-lume}@db:5432/lume
+      DATABASE_URL: postgresql://lume@db:5432/lume
+      PGPASSWORD: ${POSTGRES_PASSWORD:-lume}
       NODECG_URL: http://nodecg:9090
       LIVEKIT_API_URL: http://livekit:7880
       LIVEKIT_WS_URL: ws://livekit:7880

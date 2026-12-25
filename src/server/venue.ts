@@ -133,17 +133,31 @@ export function readDanmaku(eventId: string) {
     .orderBy(comments.id)
 }
 
-// 同じ大会の更新とトークン発行を直列化し、終了・取り消し後の古い操作を拒否する。
-export async function lockVenue(tx: Transaction, eventId: string) {
+// 未開催のまま期限が過ぎた大会も、予約者は日程を組み直せる。
+export async function lockSchedule(tx: Transaction, eventId: string) {
   const [state] = await tx.select().from(venue).where(eq(venue.eventId, eventId)).for("update")
-  requireCondition(
-    state &&
-      state.hostId !== null &&
-      !state.closed &&
-      (state.live || (state.endsAt && state.endsAt > new Date())),
-    changed,
-  )
+  requireCondition(state && state.hostId !== null && !state.closed, changed)
   return state
+}
+
+// 会場の操作とトークン発行は、開催中・開催予定の大会だけに許可する。
+export async function lockVenue(tx: Transaction, eventId: string) {
+  const state = await lockSchedule(tx, eventId)
+  requireCondition(state.live || (state.endsAt && state.endsAt > new Date()), changed)
+  return state
+}
+
+// 司会の閉会と運用者の緊急閉会で、同じロックと配信停止・削除処理を使う。
+export async function closeLiveEvent(tx: Transaction, state: typeof venue.$inferSelect) {
+  requireCondition(state.live, changed)
+  const { eventId } = state
+  await media.close(eventId)
+  await tx.delete(comments).where(eq(comments.eventId, eventId))
+  await tx.delete(talks).where(eq(talks.eventId, eventId))
+  await tx
+    .update(venue)
+    .set({ live: false, closed: true, lastTalkId: null })
+    .where(eq(venue.eventId, eventId))
 }
 
 export function join(userId: string | null, eventId: string) {
@@ -204,12 +218,7 @@ export function execute(userId: string, { eventId, operation: op }: Command) {
       }
       case "close":
         requireCondition(host)
-        requireCondition(state.live, changed)
-        await media.close(eventId)
-        await tx.delete(comments).where(eq(comments.eventId, eventId))
-        await tx.delete(talks).where(inEvent)
-        await tx.update(venue).set({ live: false, closed: true, lastTalkId: null }).where(current)
-        return
+        return closeLiveEvent(tx, state)
       case "sync":
         requireCondition(state.live, changed)
         await syncPermissions(tx, eventId, actor)

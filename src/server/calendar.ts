@@ -3,7 +3,7 @@ import { fromJapanTime, shiftDay } from "../calendar"
 import type { ScheduleCommand } from "../model"
 import { db } from "./db"
 import { user, venue } from "./schema"
-import { lockVenue, requireCondition, VenueError } from "./venue"
+import { lockSchedule, requireCondition, VenueError } from "./venue"
 
 export async function readCalendar(userId: string, from: string) {
   const start = fromJapanTime(`${from}T00:00`)
@@ -17,6 +17,7 @@ export async function readCalendar(userId: string, from: string) {
       hostName: user.name,
       mine: sql<boolean>`${venue.hostId} = ${userId}`,
       live: venue.live,
+      closed: venue.closed,
       ended: sql<boolean>`${venue.closed} OR (NOT ${venue.live} AND ${venue.endsAt} <= now())`,
     })
     .from(venue)
@@ -34,14 +35,14 @@ export async function changeSchedule(userId: string, command: ScheduleCommand) {
     await db.transaction(async (tx) => {
       let previousStart: Date | null = null
       if (command.type !== "create") {
-        const state = await lockVenue(tx, command.eventId)
+        const state = await lockSchedule(tx, command.eventId)
         requireCondition(state.hostId === userId)
         requireCondition(!state.live, "開催中の大会は変更・取り消しできません")
         if (command.type === "delete") {
           await tx.delete(venue).where(eq(venue.eventId, command.eventId))
           return
         }
-        previousStart = state.startsAt
+        if (state.endsAt && state.endsAt > new Date()) previousStart = state.startsAt
       }
       const { name, startsAt, endsAt } = command.fields
       const start = fromJapanTime(startsAt)
