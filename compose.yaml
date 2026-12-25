@@ -1,12 +1,13 @@
 services:
   app:
+    build:
+      target: app
     image: ghcr.io/unipro-tech/lume-app:latest
     init: true
     env_file: .env
     environment:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
       DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
-      NODECG_URL: ${NODECG_URL:-http://nodecg:9090}
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:
@@ -14,14 +15,6 @@ services:
         condition: service_healthy
       livekit:
         condition: service_started
-      nodecg:
-        condition: service_started
-
-  nodecg:
-    image: ghcr.io/unipro-tech/lume-nodecg:latest
-    init: true
-    ports:
-      - "127.0.0.1:9090:9090"
 
   db:
     image: postgres:18-alpine

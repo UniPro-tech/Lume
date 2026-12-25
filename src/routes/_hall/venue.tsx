@@ -1,11 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { TalkList } from "../../components/TalkList"
-import { useHall } from "../../hooks/useVenue"
+import { createFileRoute } from "@tanstack/react-router";
+import { TalkList } from "../../components/TalkList";
+import { useHall } from "../../hooks/useVenue";
 
-export const Route = createFileRoute("/_hall/venue")({ component: VenuePage })
+export const Route = createFileRoute("/_hall/venue")({ component: VenuePage });
 
 function VenuePage() {
-  const { state } = useHall()
+  const { state } = useHall();
   return (
     <>
       {!state.live && (
@@ -13,5 +13,5 @@ function VenuePage() {
       )}
       <TalkList />
     </>
-  )
+  );
 }

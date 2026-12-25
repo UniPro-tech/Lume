@@ -1,16 +1,16 @@
-import { AlertDialog } from "@base-ui/react/alert-dialog"
-import { Button } from "@base-ui/react/button"
-import { Dialog } from "@base-ui/react/dialog"
-import type { ReactNode } from "react"
+import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { Button } from "@base-ui/react/button";
+import { Dialog } from "@base-ui/react/dialog";
+import type { ReactNode } from "react";
 
 export function DialogContent({
   title,
   children,
   wide = false,
 }: {
-  title: string
-  children: ReactNode
-  wide?: boolean
+  title: string;
+  children: ReactNode;
+  wide?: boolean;
 }) {
   return (
     <Dialog.Portal>
@@ -20,7 +20,7 @@ export function DialogContent({
         {children}
       </Dialog.Popup>
     </Dialog.Portal>
-  )
+  );
 }
 
 export function DialogActions({ submitLabel }: { submitLabel: string }) {
@@ -31,15 +31,15 @@ export function DialogActions({ submitLabel }: { submitLabel: string }) {
         {submitLabel}
       </Button>
     </div>
-  )
+  );
 }
 
 type ConfirmActionProps = AlertDialog.Trigger.Props & {
-  heading: string
-  description: string
-  confirmLabel: string
-  onConfirm: () => void
-}
+  heading: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+};
 
 export function ConfirmAction({
   heading,
@@ -65,5 +65,5 @@ export function ConfirmAction({
         </AlertDialog.Popup>
       </AlertDialog.Portal>
     </AlertDialog.Root>
-  )
+  );
 }

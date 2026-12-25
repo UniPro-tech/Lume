@@ -1,12 +1,12 @@
-import { Select } from "@base-ui/react/select"
-import { Check, ChevronDown } from "lucide-react"
+import { Select } from "@base-ui/react/select";
+import { Check, ChevronDown } from "lucide-react";
 
 type MicrophoneSelectProps = {
-  devices: MediaDeviceInfo[]
-  value: string
-  onValueChange: (id: string) => void
-  disabled: boolean
-}
+  devices: MediaDeviceInfo[];
+  value: string;
+  onValueChange: (id: string) => void;
+  disabled: boolean;
+};
 
 export function MicrophoneSelect({
   devices,
@@ -20,7 +20,7 @@ export function MicrophoneSelect({
       value: device.deviceId,
       label: device.label || `マイク ${i + 1}`,
     })),
-  ]
+  ];
 
   return (
     <Select.Root
@@ -66,5 +66,5 @@ export function MicrophoneSelect({
         </Select.Positioner>
       </Select.Portal>
     </Select.Root>
-  )
+  );
 }

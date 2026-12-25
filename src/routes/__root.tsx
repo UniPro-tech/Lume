@@ -1,9 +1,14 @@
-import "@fontsource-variable/noto-sans-jp"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router"
-import { useState } from "react"
-import { DEFAULT_EVENT_NAME } from "../model"
-import "../style.css"
+import "@fontsource-variable/noto-sans-jp";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createRootRoute,
+  HeadContent,
+  Outlet,
+  Scripts,
+} from "@tanstack/react-router";
+import { useState } from "react";
+import { DEFAULT_EVENT_NAME } from "@/model";
+import "@/style.css";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -15,10 +20,12 @@ export const Route = createRootRoute({
     links: [{ rel: "icon", href: "/lume.svg" }],
   }),
   component: Root,
-})
+});
 
 function Root() {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }))
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }),
+  );
   return (
     <html lang="ja">
       <head>
@@ -31,5 +38,5 @@ function Root() {
         <Scripts />
       </body>
     </html>
-  )
+  );
 }

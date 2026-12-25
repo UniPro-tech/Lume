@@ -2,15 +2,7 @@ import { Button } from "@base-ui/react/button";
 import { Popover } from "@base-ui/react/popover";
 import { Link } from "@tanstack/react-router";
 import { createAudioAnalyser, LocalAudioTrack } from "livekit-client";
-import {
-  Mic,
-  MicOff,
-  Monitor,
-  MonitorUp,
-  Radio,
-  Users,
-  Volume2,
-} from "lucide-react";
+import { Mic, MicOff, Monitor, MonitorUp, Radio, Users, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Venue } from "../api";
 import { useDevices } from "../hooks/useDevices";
@@ -25,9 +17,7 @@ function ReactionBar({ onSend }: { onSend: (index: number) => void }) {
   const [primary] = reactions;
 
   return (
-    <div
-      className="absolute right-3 bottom-3 z-20 flex items-center rounded-full border border-white/10 bg-black/60 p-1 shadow-lg backdrop-blur-md"
-    >
+    <div className="absolute right-3 bottom-3 z-20 flex items-center rounded-full border border-white/10 bg-black/60 p-1 shadow-lg backdrop-blur-md">
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger
           className="group grid size-10 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full border-0 bg-transparent p-0 text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white data-popup-open:bg-white/20"
@@ -44,12 +34,7 @@ function ReactionBar({ onSend }: { onSend: (index: number) => void }) {
           />
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Positioner
-            className="z-50"
-            side="top"
-            align="end"
-            sideOffset={10}
-          >
+          <Popover.Positioner className="z-50" side="top" align="end" sideOffset={10}>
             <Popover.Popup
               className="rounded-full border border-white/10 bg-black/60 p-1 shadow-lg backdrop-blur-md flex max-w-[min(15rem,calc(100vw-1rem))] origin-(--transform-origin) flex-wrap justify-center gap-0.5 rounded-3xl transition-[opacity,scale] duration-150 data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none"
               aria-label="リアクションを選択"
@@ -109,9 +94,7 @@ export function Stage({
   compact: boolean;
 }) {
   const { me, talks } = state;
-  const current = talks.find(
-    (talk) => talk.status === "presenting" || talk.status === "called",
-  );
+  const current = talks.find((talk) => talk.status === "presenting" || talk.status === "called");
   const active = current?.status === "presenting";
   const mine = current?.mine ? current : undefined;
   const stream = useRoom(state.eventId);
@@ -133,26 +116,11 @@ export function Stage({
       {compact ? (
         <aside className="panel flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
           <Radio size={18} className="text-live" />
-          <strong>
-            {connected
-              ? "配信に参加中"
-              : reconnecting
-                ? "再接続中…"
-                : "接続中…"}
-          </strong>
-          {device.liveMic && (
-            <span className="tag bg-live-soft text-live">マイク配信中</span>
-          )}
-          {device.liveScreen && (
-            <span className="tag bg-live-soft text-live">画面共有中</span>
-          )}
-          {(device.privateMic || device.privateScreen) && (
-            <span className="tag">プレビュー中</span>
-          )}
-          <Link
-            to="/live"
-            className="ml-auto font-semibold underline underline-offset-4"
-          >
+          <strong>{connected ? "配信に参加中" : reconnecting ? "再接続中…" : "接続中…"}</strong>
+          {device.liveMic && <span className="tag bg-live-soft text-live">マイク配信中</span>}
+          {device.liveScreen && <span className="tag bg-live-soft text-live">画面共有中</span>}
+          {(device.privateMic || device.privateScreen) && <span className="tag">プレビュー中</span>}
+          <Link to="/live" className="ml-auto font-semibold underline underline-offset-4">
             配信に戻る
           </Link>
           {connected && (
@@ -180,11 +148,7 @@ export function Stage({
               <div className="grid justify-items-center gap-3 text-center">
                 <Radio size={38} />
                 <h2>LT大会を開催中です</h2>
-                <Button
-                  className="btn-primary"
-                  disabled={joining}
-                  onClick={stream.connect}
-                >
+                <Button className="btn-primary" disabled={joining} onClick={stream.connect}>
                   {joining ? "接続中…" : "配信に参加"}
                 </Button>
               </div>
@@ -228,10 +192,7 @@ export function Stage({
                 )}
               </div>
               {connected && (
-                <Button
-                  className="btn-quiet shrink-0"
-                  onClick={() => room.disconnect()}
-                >
+                <Button className="btn-quiet shrink-0" onClick={() => room.disconnect()}>
                   退室
                 </Button>
               )}
@@ -256,11 +217,7 @@ export function Stage({
                       onClick={device.toggleScreen}
                     >
                       <MonitorUp size={17} />
-                      {localScreen
-                        ? "共有を停止"
-                        : preparing
-                          ? "画面を確認"
-                          : "画面共有"}
+                      {localScreen ? "共有を停止" : preparing ? "画面を確認" : "画面共有"}
                     </Button>
                   )}
                   {mine && (!preparing || !device.liveMic) && (
@@ -275,9 +232,7 @@ export function Stage({
                   {me.isHost && (!mine || preparing) && (
                     <Button
                       className={device.liveMic ? "btn-danger" : ""}
-                      disabled={
-                        disabled || !device.canSpeak || !!device.privateMic
-                      }
+                      disabled={disabled || !device.canSpeak || !!device.privateMic}
                       onClick={device.toggleHostMic}
                     >
                       <Mic size={17} />

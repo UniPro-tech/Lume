@@ -7,10 +7,8 @@ import { participantIdentity } from "../src/server/livekit";
 import { temporaryDatabase } from "./database";
 import { startProvider } from "./oidc";
 
-const button = (page: Page, name: string) =>
-  page.getByRole("button", { name, exact: true });
-const link = (page: Page, name: string) =>
-  page.getByRole("link", { name, exact: true });
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const link = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
 async function login(page: Page, user: string, path = "/") {
   page.on("pageerror", (error) => console.error(user, error.message));
   await page.goto(path);
@@ -18,9 +16,7 @@ async function login(page: Page, user: string, path = "/") {
   await button(page, "UniQUEでログイン").click();
   await link(page, user).click();
   await expect(page).toHaveURL(path === "/" ? "/venue" : path);
-  await expect(
-    page.getByRole("banner").getByText(user, { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("banner").getByText(user, { exact: true })).toBeVisible();
 }
 
 async function register(page: Page, title: string) {
@@ -51,33 +47,20 @@ async function renameEvent(host: Page, name: string) {
 async function confirmAction(page: Page, trigger: string, choice: string) {
   await button(page, trigger).click();
   const dialog = page.getByRole("alertdialog");
-  await expect(
-    dialog.getByRole("button", { name: "キャンセル" }),
-  ).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "キャンセル" })).toBeFocused();
   await dialog.getByRole("button", { name: choice, exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }
 
-test("UniQUEログインから配信、交代、リセット、次回開催まで", async ({
-  browser,
-  baseURL,
-}) => {
+test("UniQUEログインから配信、交代、リセット、次回開催まで", async ({ browser, baseURL }) => {
   if (!baseURL) throw new Error("baseURL missing");
   const database = await temporaryDatabase();
   const rooms = new RoomServiceClient(process.env.LIVEKIT_API_URL ?? "");
-  const eventId = (await database.pool.query("select event_id from venue"))
-    .rows[0].event_id;
+  const eventId = (await database.pool.query("select event_id from venue")).rows[0].event_id;
   const provider = await startProvider(baseURL);
   const app = spawn(
     process.execPath,
-    [
-      "node_modules/vite/bin/vite.js",
-      "--host",
-      "127.0.0.1",
-      "--port",
-      "5199",
-      "--strictPort",
-    ],
+    ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", "5199", "--strictPort"],
     {
       stdio: "inherit",
       env: {
@@ -110,27 +93,16 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       .toBe(true);
     await login(host, "host");
     // Better Auth のアカウント管理 API は、ログイン後も一般公開しない。
-    expect((await host.request.get("/api/auth/list-accounts")).status()).toBe(
-      404,
-    );
-    expect(
-      (await host.request.post("/api/auth/update-user", { data: {} })).status(),
-    ).toBe(404);
+    expect((await host.request.get("/api/auth/list-accounts")).status()).toBe(404);
+    expect((await host.request.post("/api/auth/update-user", { data: {} })).status()).toBe(404);
     await host.goto("/login?next=https%3A%2F%2Fexample.invalid");
     await expect(host).toHaveURL("/venue");
-    const hostId = (
-      await database.pool.query('select id from "user" where name = $1', [
-        "host",
-      ])
-    ).rows[0].id;
+    const hostId = (await database.pool.query('select id from "user" where name = $1', ["host"]))
+      .rows[0].id;
     const hostIdentity = participantIdentity(eventId, hostId);
-    execFileSync(
-      process.execPath,
-      ["--import", "tsx", "scripts/host.ts", "grant", hostId],
-      {
-        env: { ...process.env, DATABASE_URL: database.url },
-      },
-    );
+    execFileSync(process.execPath, ["--import", "tsx", "scripts/host.ts", "grant", hostId], {
+      env: { ...process.env, DATABASE_URL: database.url },
+    });
     await host.reload();
     await login(speaker, "speaker", "/venue");
     await expect(link(speaker, "登壇登録")).toHaveCount(0);
@@ -140,9 +112,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(button(guest, "大会名を編集")).toHaveCount(0);
     await renameEvent(host, "冬のLT大会");
     await guest.reload();
-    await expect(guest.getByRole("heading", { level: 1 })).toHaveText(
-      "冬のLT大会",
-    );
+    await expect(guest.getByRole("heading", { level: 1 })).toHaveText("冬のLT大会");
     await register(guest, "開催前の飛び入り");
     await button(guest, "登録を削除").click();
     const deletion = guest.getByRole("alertdialog", { name: "登壇登録を削除" });
@@ -157,16 +127,10 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     // 編集中に司会が登録を削除しても、新規登録に切り替えない。
     await register(guest, "取り下げ予定の発表");
     await button(guest, "編集").click();
-    await expect(guest.getByLabel("発表タイトル")).toHaveValue(
-      "取り下げ予定の発表",
-    );
-    await expect(
-      host.getByRole("heading", { name: "取り下げ予定の発表" }),
-    ).toBeVisible();
+    await expect(guest.getByLabel("発表タイトル")).toHaveValue("取り下げ予定の発表");
+    await expect(host.getByRole("heading", { name: "取り下げ予定の発表" })).toBeVisible();
     await confirmAction(host, "登録を削除", "削除する");
-    await expect(guest.getByRole("alert")).toHaveText(
-      "この登壇登録は編集できません。",
-    );
+    await expect(guest.getByRole("alert")).toHaveText("この登壇登録は編集できません。");
     await button(guest, "閉じる").click();
 
     await button(speaker, "登壇登録").click();
@@ -174,16 +138,12 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await speaker.screenshot({ path: test.info().outputPath("register.png") });
     await speaker.getByLabel("発表タイトル").fill("　 ");
     await button(speaker, "登録する").click();
-    await expect(speaker.getByRole("alert")).toContainText(
-      "タイトルを入力してください",
-    );
+    await expect(speaker.getByRole("alert")).toContainText("タイトルを入力してください");
     await speaker.keyboard.press("Escape");
     await expect(button(speaker, "登壇登録")).toBeFocused();
     await register(speaker, "仮タイトル");
     await button(speaker, "編集").click();
-    await expect(
-      speaker.getByRole("dialog", { name: "登壇登録を編集" }),
-    ).toBeVisible();
+    await expect(speaker.getByRole("dialog", { name: "登壇登録を編集" })).toBeVisible();
     await expect(speaker).toHaveURL("/venue");
     await expect(speaker.getByLabel("発表タイトル")).toHaveValue("仮タイトル");
     await speaker.getByLabel("発表タイトル").fill("ブラウザで遊ぼう");
@@ -191,14 +151,9 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await speaker.getByLabel("関連リンク").fill("https://example.org/slides");
     await button(speaker, "保存する").click();
     await expect(speaker).toHaveURL("/venue");
-    await expect(
-      speaker.getByRole("heading", { name: "ブラウザで遊ぼう" }),
-    ).toBeVisible();
+    await expect(speaker.getByRole("heading", { name: "ブラウザで遊ぼう" })).toBeVisible();
     await expect(guest.getByText("デモを交えて紹介します")).toBeVisible();
-    await expect(link(guest, "関連リンク")).toHaveAttribute(
-      "href",
-      "https://example.org/slides",
-    );
+    await expect(link(guest, "関連リンク")).toHaveAttribute("href", "https://example.org/slides");
     await expect(button(guest, "編集")).toHaveCount(0);
     await host.screenshot({
       path: test.info().outputPath("venue.png"),
@@ -228,9 +183,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     });
     await expect(microphone).toHaveText("既定のマイク");
     await microphone.press("Enter");
-    await expect(
-      speaker.getByRole("option", { name: "既定のマイク" }),
-    ).toBeVisible();
+    await expect(speaker.getByRole("option", { name: "既定のマイク" })).toBeVisible();
     await speaker.keyboard.press("Escape");
     await expect(microphone).toBeFocused();
     await button(speaker, "マイクを確認").click();
@@ -265,42 +218,26 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       expect(participant.permission?.canPublishData).toBe(true);
       expect(participant.name).toBe("");
       expect(participant.identity).not.toBe(hostId);
-      expect(participant.permission?.canPublish).toBe(
-        participant.identity === hostIdentity,
-      );
+      expect(participant.permission?.canPublish).toBe(participant.identity === hostIdentity);
     }
     await button(speaker, "発表を開始").click();
     await expect
-      .poll(() =>
-        guest
-          .locator("video")
-          .evaluate((video: HTMLVideoElement) => video.videoWidth),
-      )
+      .poll(() => guest.locator("video").evaluate((video: HTMLVideoElement) => video.videoWidth))
       .toBeGreaterThan(0);
     await expect
-      .poll(() =>
-        guest
-          .locator("audio")
-          .evaluate((audio: HTMLAudioElement) => audio.currentTime),
-      )
+      .poll(() => guest.locator("audio").evaluate((audio: HTMLAudioElement) => audio.currentTime))
       .toBeGreaterThan(0);
     await button(speaker, "登壇登録").click();
     await expect(speaker).toHaveURL("/live");
-    await expect(
-      speaker.getByRole("dialog", { name: "登壇登録" }),
-    ).toBeVisible();
+    await expect(speaker.getByRole("dialog", { name: "登壇登録" })).toBeVisible();
     await expect(guest.locator("video")).toBeVisible();
     await expect(guest.locator("audio")).toHaveCount(1);
     await button(speaker, "キャンセル").click();
     await expect(button(speaker, "共有を停止")).toBeVisible();
     await link(speaker, "会場").click();
     await expect(speaker).toHaveURL("/venue");
-    await expect(
-      speaker.getByText("画面共有中", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      speaker.getByText("マイク配信中", { exact: true }),
-    ).toBeVisible();
+    await expect(speaker.getByText("画面共有中", { exact: true })).toBeVisible();
+    await expect(speaker.getByText("マイク配信中", { exact: true })).toBeVisible();
     await expect(guest.locator("video")).toBeVisible();
     const reactionPicker = button(guest, "ほかのリアクション");
     const reactionPalette = guest.getByRole("dialog", {
@@ -314,9 +251,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await reactionPicker.click();
     await reactionPalette.getByRole("button", { name: "拍手" }).click();
     await expect(reactionPalette).toHaveCount(0);
-    await expect(
-      host.getByTestId("reaction-burst").and(host.getByAltText("👏")),
-    ).toBeVisible();
+    await expect(host.getByTestId("reaction-burst").and(host.getByAltText("👏"))).toBeVisible();
     await speaker.goBack();
     await expect(speaker).toHaveURL("/live");
     await expect(button(speaker, "共有を停止")).toBeVisible();
@@ -327,9 +262,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await link(guest, "配信に戻る").click();
     await expect(guest).toHaveURL("/live");
     await renameEvent(host, "第2回 冬のLT大会");
-    await expect(guest.getByRole("heading", { level: 1 })).toHaveText(
-      "第2回 冬のLT大会",
-    );
+    await expect(guest.getByRole("heading", { level: 1 })).toHaveText("第2回 冬のLT大会");
     await expect(guest).toHaveTitle("Lume | 第2回 冬のLT大会");
     await expect(guest.locator("video")).toBeVisible();
     await expect(audience).toHaveText("3人");
@@ -339,10 +272,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(guest.getByRole("article")).toContainText("ようこそ！");
 
     // ログインセッションを持たない別のブラウザから直接視聴する。
-    await expect(link(host, "配信画面だけを開く")).toHaveAttribute(
-      "href",
-      "/view",
-    );
+    await expect(link(host, "配信画面だけを開く")).toHaveAttribute("href", "/view");
     // 新着を受信するまでグラフィックの読み込みを遅らせる。
     await view.route(
       "**/bundles/lume/view/overlay.js",
@@ -359,9 +289,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     );
     await view.goto("/view", { waitUntil: "domcontentloaded" });
     await expect(view).toHaveURL("/view");
-    await expect(view.getByRole("heading", { level: 1 })).toHaveText(
-      "第2回 冬のLT大会",
-    );
+    await expect(view.getByRole("heading", { level: 1 })).toHaveText("第2回 冬のLT大会");
     await expect(view.getByRole("navigation")).toHaveCount(0);
     await expect(button(view, "登壇登録")).toHaveCount(0);
     await expect(view.getByRole("textbox")).toHaveCount(0);
@@ -377,14 +305,10 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     );
     expect(anonymousPost.error).toBe("ログインし直してください");
     await expect
-      .poll(() =>
-        view.locator("video").evaluate((v: HTMLVideoElement) => v.videoWidth),
-      )
+      .poll(() => view.locator("video").evaluate((v: HTMLVideoElement) => v.videoWidth))
       .toBeGreaterThan(0);
     await expect
-      .poll(() =>
-        view.locator("audio").evaluate((a: HTMLAudioElement) => a.currentTime),
-      )
+      .poll(() => view.locator("audio").evaluate((a: HTMLAudioElement) => a.currentTime))
       .toBeGreaterThan(0);
     await expect(button(view, "音声を再生する")).toHaveCount(0);
     await expect(audience).toHaveText("4人");
@@ -406,41 +330,28 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(overlay.locator('script[src*="socket"]')).toHaveCount(0);
     await expect(overlay.getByText("ようこそ！")).toHaveCount(0);
     await renameEvent(host, "冬のLT大会 スペシャル");
-    await expect(view.getByRole("heading", { level: 1 })).toHaveText(
-      "冬のLT大会 スペシャル",
-    );
+    await expect(view.getByRole("heading", { level: 1 })).toHaveText("冬のLT大会 スペシャル");
     await host.getByLabel("コメント", { exact: true }).fill("楽しい！");
     await button(host, "送信").click();
-    await guest
-      .getByLabel("コメント", { exact: true })
-      .fill("すごい！ <b>LT</b>");
+    await guest.getByLabel("コメント", { exact: true }).fill("すごい！ <b>LT</b>");
     await button(guest, "送信").click();
     const line = overlay.getByText("楽しい！");
     for (const comment of [line, overlay.getByText("すごい！ <b>LT</b>")]) {
       await expect(comment).toBeVisible();
       await expect(comment).toHaveCSS("color", "rgb(255, 255, 255)");
-      await expect(comment).toHaveCSS(
-        "-webkit-text-stroke-color",
-        "rgb(0, 0, 0)",
-      );
+      await expect(comment).toHaveCSS("-webkit-text-stroke-color", "rgb(0, 0, 0)");
     }
     expect(
       await line.evaluate(() =>
         Array.from(document.fonts).some(
-          (font) =>
-            font.family.includes("Noto Sans JP Variable") &&
-            font.status === "loaded",
+          (font) => font.family.includes("Noto Sans JP Variable") && font.status === "loaded",
         ),
       ),
     ).toBe(true);
-    await expect
-      .poll(() => line.evaluate((el) => el.getBoundingClientRect().x))
-      .toBeLessThan(900);
+    await expect.poll(() => line.evaluate((el) => el.getBoundingClientRect().x)).toBeLessThan(900);
     await view.screenshot({ path: test.info().outputPath("view.png") });
     await guest.setViewportSize({ width: 390, height: 844 });
-    await expect
-      .poll(() => guest.evaluate(() => document.documentElement.scrollWidth))
-      .toBe(390);
+    await expect.poll(() => guest.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await guest.evaluate(() => document.fonts.ready.then(() => true));
     const mobileReactionPicker = button(guest, "ほかのリアクション");
     await mobileReactionPicker.click();
@@ -450,12 +361,11 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(mobileReactionPalette).toBeVisible();
     await expect
       .poll(() =>
-        mobileReactionPalette.locator("img").evaluateAll(
-          (icons) =>
-            icons.filter(
-              (icon) => (icon as HTMLImageElement).naturalWidth > 0,
-            ).length,
-        ),
+        mobileReactionPalette
+          .locator("img")
+          .evaluateAll(
+            (icons) => icons.filter((icon) => (icon as HTMLImageElement).naturalWidth > 0).length,
+          ),
       )
       .toBe(5);
     await guest.keyboard.press("Escape");
@@ -467,9 +377,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await button(guest, "登壇登録").click();
     const mobileDialog = guest.getByRole("dialog", { name: "登壇登録" });
     await expect(mobileDialog).toBeInViewport({ ratio: 1 });
-    await expect(
-      mobileDialog.getByRole("button", { name: "登録する" }),
-    ).toBeInViewport();
+    await expect(mobileDialog.getByRole("button", { name: "登録する" })).toBeInViewport();
     await mobileDialog.getByRole("button", { name: "キャンセル" }).click();
     await host.screenshot({
       path: test.info().outputPath("stage.png"),
@@ -477,9 +385,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     });
     for (let count = 0; count < 3; count += 1) {
       await mobileReactionPicker.click();
-      await mobileReactionPalette
-        .getByRole("button", { name: "拍手" })
-        .click();
+      await mobileReactionPalette.getByRole("button", { name: "拍手" }).click();
     }
     await expect(view.getByTestId("reaction-burst").first()).toBeVisible();
     const bursts = speaker.getByTestId("reaction-burst");
@@ -515,9 +421,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await host.getByLabel("発表タイトル").fill("飛び入り発表");
     await button(host, "保存する").click();
     await expect(host).toHaveURL("/live");
-    await expect(
-      host.getByRole("heading", { name: "飛び入り発表", exact: true }),
-    ).toBeVisible();
+    await expect(host.getByRole("heading", { name: "飛び入り発表", exact: true })).toBeVisible();
     await expect(audience).toHaveText("4人");
     await button(host, "指名する").click();
     await expect(button(guest, "ほかのリアクション")).toBeVisible();
@@ -532,9 +436,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(guest.locator("audio")).toHaveCount(1);
     await expect(button(host, "司会マイクをオフ")).toBeVisible();
     const moderator = await rooms.getParticipant(eventId, hostIdentity);
-    expect(moderator.permission?.canPublishSources).toEqual([
-      TrackSource.MICROPHONE,
-    ]);
+    expect(moderator.permission?.canPublishSources).toEqual([TrackSource.MICROPHONE]);
     await button(host, "司会マイクをオフ").click();
     await expect(guest.locator("audio")).toHaveCount(0);
 
@@ -548,15 +450,11 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await button(speaker, "マイクをオン").click();
     await expect(guest.locator("audio")).toHaveCount(1);
     await button(speaker, "退室").click();
-    await expect
-      .poll(async () => (await rooms.listParticipants(eventId)).length)
-      .toBe(3);
+    await expect.poll(async () => (await rooms.listParticipants(eventId)).length).toBe(3);
     await confirmAction(host, "強制終了", "強制終了する");
     await expect(host.getByText("発表済み")).toHaveCount(3);
     await guest.reload();
-    await expect(guest.getByRole("article").first()).toContainText(
-      "ようこそ！",
-    );
+    await expect(guest.getByRole("article").first()).toContainText("ようこそ！");
     await confirmAction(host, "大会を終了", "キャンセル");
     await expect(button(host, "大会を終了")).toBeFocused();
     await expect(host.getByText("開催中", { exact: true })).toBeVisible();
@@ -565,13 +463,9 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(host.getByText("開催前")).toBeVisible();
     await expect(view.getByText("配信開始をお待ちください")).toBeVisible();
     await expect(view.locator("video,audio,iframe")).toHaveCount(0);
-    await expect(view.getByRole("heading", { level: 1 })).toHaveText(
-      "UniProject LT大会",
-    );
+    await expect(view.getByRole("heading", { level: 1 })).toHaveText("UniProject LT大会");
     await expect(speaker.getByText("開催前")).toBeVisible();
-    await expect(speaker.getByRole("heading", { level: 1 })).toHaveText(
-      "UniProject LT大会",
-    );
+    await expect(speaker.getByRole("heading", { level: 1 })).toHaveText("UniProject LT大会");
     await expect(host.getByRole("listitem")).toHaveCount(0);
     expect(await rooms.listRooms([eventId])).toHaveLength(0);
     await button(host, "大会を開始").click();

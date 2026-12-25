@@ -5,7 +5,6 @@
     "includes": ["**", "!!src/routeTree.gen.ts", "!!drizzle", "!!pnpm-lock.yaml"]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
-  "javascript": { "formatter": { "semicolons": "asNeeded" } },
   "tailwind": { "stylesheet": "./src/style.css" },
   "linter": { "rules": { "preset": "recommended" } }
 }

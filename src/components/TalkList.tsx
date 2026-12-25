@@ -1,5 +1,5 @@
-import { Button } from "@base-ui/react/button"
-import { Dialog } from "@base-ui/react/dialog"
+import { Button } from "@base-ui/react/button";
+import { Dialog } from "@base-ui/react/dialog";
 import {
   ArrowDown,
   ArrowUp,
@@ -9,22 +9,22 @@ import {
   Pencil,
   Plus,
   Trash2,
-} from "lucide-react"
-import { useState } from "react"
-import { useHall } from "../hooks/useVenue"
-import { isPending } from "../model"
-import { ConfirmAction } from "./Dialogs"
-import { TalkDialog } from "./TalkDialog"
+} from "lucide-react";
+import { useState } from "react";
+import { useHall } from "../hooks/useVenue";
+import { isPending } from "../model";
+import { ConfirmAction } from "./Dialogs";
+import { TalkDialog } from "./TalkDialog";
 
-const labels = { waiting: "登壇待ち", called: "指名済み", presenting: "発表中", done: "発表済み" }
+const labels = { waiting: "登壇待ち", called: "指名済み", presenting: "発表中", done: "発表済み" };
 
 export function TalkList() {
-  const { state, actions } = useHall()
-  const [editor] = useState(() => Dialog.createHandle<string>())
-  const { talks, me, live } = state
-  const queue = talks.filter((talk) => isPending(talk.status))
-  const active = talks.some((talk) => talk.status === "presenting")
-  const { run, busy } = actions
+  const { state, actions } = useHall();
+  const [editor] = useState(() => Dialog.createHandle<string>());
+  const { talks, me, live } = state;
+  const queue = talks.filter((talk) => isPending(talk.status));
+  const active = talks.some((talk) => talk.status === "presenting");
+  const { run, busy } = actions;
   return (
     <section className="panel col-span-full">
       <div className="panel-heading flex-wrap gap-2">
@@ -49,9 +49,9 @@ export function TalkList() {
       )}
       <ol className="divide-y divide-line">
         {talks.map((talk, index) => {
-          const { id, title, speaker, status, link, description, mine } = talk
-          const pending = isPending(status)
-          const called = status === "called"
+          const { id, title, speaker, status, link, description, mine } = talk;
+          const pending = isPending(status);
+          const called = status === "called";
           return (
             <li
               key={id}
@@ -151,10 +151,10 @@ export function TalkList() {
                 )}
               </div>
             </li>
-          )
+          );
         })}
       </ol>
       <TalkDialog handle={editor} />
     </section>
-  )
+  );
 }

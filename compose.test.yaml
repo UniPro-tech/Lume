@@ -16,7 +16,6 @@ services:
       - dependencies:/app/node_modules
     environment:
       DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
-      NODECG_URL: http://nodecg:9090
       LIVEKIT_API_URL: http://livekit:7880
       LIVEKIT_WS_URL: ws://livekit:7880
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}

@@ -1,11 +1,11 @@
-import { z } from "zod"
+import { z } from "zod";
 
-export const DEFAULT_EVENT_NAME = "UniProject LT大会"
-export const EVENT_NAME_LIMIT = 80
-export const TITLE_LIMIT = 120
-export const DESCRIPTION_LIMIT = 2000
-export const LINK_LIMIT = 2048
-export const COMMENT_LIMIT = 500
+export const DEFAULT_EVENT_NAME = "UniProject LT大会";
+export const EVENT_NAME_LIMIT = 80;
+export const TITLE_LIMIT = 120;
+export const DESCRIPTION_LIMIT = 2000;
+export const LINK_LIMIT = 2048;
+export const COMMENT_LIMIT = 500;
 
 function singleLine(label: string, limit: number) {
   return z
@@ -13,17 +13,17 @@ function singleLine(label: string, limit: number) {
     .trim()
     .min(1, `${label}を入力してください`)
     .max(limit, `${label}は${limit}文字以内で入力してください`)
-    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, `${label}は1行で入力してください`)
+    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, `${label}は1行で入力してください`);
 }
 
-export const eventName = singleLine("大会名", EVENT_NAME_LIMIT)
-export const commentBody = singleLine("コメント", COMMENT_LIMIT)
+export const eventName = singleLine("大会名", EVENT_NAME_LIMIT);
+export const commentBody = singleLine("コメント", COMMENT_LIMIT);
 
 function isWebLink(value: string) {
-  if (value === "") return true
-  if (!/^https?:\/\/[^/?#]/i.test(value) || /[\s\p{Cc}\\]/u.test(value)) return false
-  const url = URL.parse(value)
-  return url !== null && !url.username && !url.password
+  if (value === "") return true;
+  if (!/^https?:\/\/[^/?#]/i.test(value) || /[\s\p{Cc}\\]/u.test(value)) return false;
+  const url = URL.parse(value);
+  return url !== null && !url.username && !url.password;
 }
 
 export const talkFields = z.strictObject({
@@ -41,10 +41,10 @@ export const talkFields = z.strictObject({
       isWebLink,
       "関連リンクには認証情報を含まない HTTP または HTTPS の URL を入力してください",
     ),
-})
-export type TalkFields = z.infer<typeof talkFields>
+});
+export type TalkFields = z.infer<typeof talkFields>;
 
-const id = z.uuid()
+const id = z.uuid();
 export const operation = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("rename"), name: eventName }),
   z.strictObject({ type: z.literal("open") }),
@@ -59,13 +59,13 @@ export const operation = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("finish"), id }),
   z.strictObject({ type: z.literal("comment"), body: commentBody }),
   z.strictObject({ type: z.literal("sync") }),
-])
-export type Operation = z.infer<typeof operation>
-export const eventInput = z.strictObject({ eventId: id })
-export const commentsInput = eventInput.extend({ afterId: z.int32().nonnegative().optional() })
-export const commandInput = eventInput.extend({ operation })
-export type Command = z.infer<typeof commandInput>
+]);
+export type Operation = z.infer<typeof operation>;
+export const eventInput = z.strictObject({ eventId: id });
+export const commentsInput = eventInput.extend({ afterId: z.int32().nonnegative().optional() });
+export const commandInput = eventInput.extend({ operation });
+export type Command = z.infer<typeof commandInput>;
 
 export function isPending(status: string) {
-  return status === "waiting" || status === "called"
+  return status === "waiting" || status === "called";
 }

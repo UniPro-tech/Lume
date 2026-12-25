@@ -1,19 +1,19 @@
-import { Dialog } from "@base-ui/react/dialog"
-import { Field } from "@base-ui/react/field"
-import type { Talk } from "../api"
-import { useEditDialog } from "../hooks/useEditDialog"
-import { useHall } from "../hooks/useVenue"
-import { DESCRIPTION_LIMIT, isPending, LINK_LIMIT, TITLE_LIMIT, talkFields } from "../model"
-import { DialogActions, DialogContent } from "./Dialogs"
+import { Dialog } from "@base-ui/react/dialog";
+import { Field } from "@base-ui/react/field";
+import type { Talk } from "../api";
+import { useEditDialog } from "../hooks/useEditDialog";
+import { useHall } from "../hooks/useVenue";
+import { DESCRIPTION_LIMIT, isPending, LINK_LIMIT, TITLE_LIMIT, talkFields } from "../model";
+import { DialogActions, DialogContent } from "./Dialogs";
 
 export function TalkDialog({ handle }: { handle: Dialog.Handle<string> }) {
-  const { state } = useHall()
-  const { rootProps, busy, message, setMessage, save } = useEditDialog(state.eventId)
+  const { state } = useHall();
+  const { rootProps, busy, message, setMessage, save } = useEditDialog(state.eventId);
 
   return (
     <Dialog.Root handle={handle} {...rootProps}>
       {({ payload: talkId }) => {
-        const talk = state.talks.find((item) => item.id === talkId)
+        const talk = state.talks.find((item) => item.id === talkId);
         return (
           <DialogContent title={talkId ? "登壇登録を編集" : "登壇登録"} wide>
             {talkId && (!talk?.mine || !isPending(talk.status)) ? (
@@ -24,15 +24,15 @@ export function TalkDialog({ handle }: { handle: Dialog.Handle<string> }) {
             ) : (
               <form
                 onSubmit={(event) => {
-                  event.preventDefault()
-                  const data = new FormData(event.currentTarget)
-                  const fields = talkFields.safeParse(Object.fromEntries(data))
-                  if (!fields.success) return setMessage(fields.error.issues[0].message)
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  const fields = talkFields.safeParse(Object.fromEntries(data));
+                  if (!fields.success) return setMessage(fields.error.issues[0].message);
                   return save(
                     talkId
                       ? { type: "edit", id: talkId, fields: fields.data }
                       : { type: "register", fields: fields.data },
-                  )
+                  );
                 }}
               >
                 <fieldset className="grid min-w-0 gap-5" disabled={busy}>
@@ -43,10 +43,10 @@ export function TalkDialog({ handle }: { handle: Dialog.Handle<string> }) {
               </form>
             )}
           </DialogContent>
-        )
+        );
       }}
     </Dialog.Root>
-  )
+  );
 }
 
 function TalkInputs({ talk }: { talk?: Talk }) {
@@ -78,5 +78,5 @@ function TalkInputs({ talk }: { talk?: Talk }) {
         />
       </Field.Root>
     </>
-  )
+  );
 }

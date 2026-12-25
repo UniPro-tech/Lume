@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm"
+import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -11,17 +11,17 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
-} from "drizzle-orm/pg-core"
-import { DEFAULT_EVENT_NAME } from "../model"
+} from "drizzle-orm/pg-core";
+import { DEFAULT_EVENT_NAME } from "../model";
 
-const time = (name: string) => timestamp(name, { withTimezone: true })
+const time = (name: string) => timestamp(name, { withTimezone: true });
 const dates = () => ({
   createdAt: time("created_at").defaultNow().notNull(),
   updatedAt: time("updated_at")
     .defaultNow()
     .notNull()
     .$onUpdate(() => new Date()),
-})
+});
 
 // Better Auth の管理テーブル。司会フラグは認証 API から書き込めない。
 export const user = pgTable("user", {
@@ -32,12 +32,12 @@ export const user = pgTable("user", {
   image: text(),
   isHost: boolean("is_host").default(false).notNull(),
   ...dates(),
-})
+});
 
 const owner = () =>
   text("user_id")
     .notNull()
-    .references(() => user.id, { onDelete: "cascade" })
+    .references(() => user.id, { onDelete: "cascade" });
 
 export const session = pgTable(
   "session",
@@ -51,7 +51,7 @@ export const session = pgTable(
     ...dates(),
   },
   (t) => [index("session_user").on(t.userId)],
-)
+);
 
 export const account = pgTable(
   "account",
@@ -73,7 +73,7 @@ export const account = pgTable(
     uniqueIndex("account_subject").on(t.providerId, t.accountId),
     index("account_user").on(t.userId),
   ],
-)
+);
 
 export const verification = pgTable(
   "verification",
@@ -85,7 +85,7 @@ export const verification = pgTable(
     ...dates(),
   },
   (t) => [index("verification_identifier").on(t.identifier)],
-)
+);
 
 export const venue = pgTable(
   "venue",
@@ -97,9 +97,9 @@ export const venue = pgTable(
     lastTalkId: uuid("last_talk_id"),
   },
   (t) => [check("single_venue", sql`${t.id} = 1`)],
-)
+);
 
-export const talkStatus = pgEnum("talk_status", ["waiting", "called", "presenting", "done"])
+export const talkStatus = pgEnum("talk_status", ["waiting", "called", "presenting", "done"]);
 export const talks = pgTable(
   "talk",
   {
@@ -115,7 +115,7 @@ export const talks = pgTable(
     // 指名済み・発表中の枠を合わせて一つに制限する。
     uniqueIndex("one_on_stage").on(sql`(1)`).where(sql`${t.status} in ('called', 'presenting')`),
   ],
-)
+);
 
 export const comments = pgTable("comment", {
   id: serial().primaryKey(),
@@ -124,4 +124,4 @@ export const comments = pgTable("comment", {
   isHost: boolean("is_host").notNull(),
   body: text().notNull(),
   createdAt: time("created_at").defaultNow().notNull(),
-})
+});

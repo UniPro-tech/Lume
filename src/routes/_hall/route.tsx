@@ -1,4 +1,4 @@
-import { Button } from "@base-ui/react/button"
+import { Button } from "@base-ui/react/button";
 import {
   createFileRoute,
   Link,
@@ -6,36 +6,36 @@ import {
   Outlet,
   useLocation,
   useRouter,
-} from "@tanstack/react-router"
-import { ListOrdered, MonitorPlay, Play, Radio, Square, X } from "lucide-react"
-import { lazy, Suspense } from "react"
-import type { Venue } from "../../api"
-import { Brand, Loading, Logout } from "../../components/Account"
-import { ConfirmAction } from "../../components/Dialogs"
-import { EventName } from "../../components/EventName"
-import { HallContext, useActions, useVenue } from "../../hooks/useVenue"
+} from "@tanstack/react-router";
+import { ListOrdered, MonitorPlay, Play, Radio, Square, X } from "lucide-react";
+import { lazy, Suspense } from "react";
+import type { Venue } from "../../api";
+import { Brand, Loading, Logout } from "../../components/Account";
+import { ConfirmAction } from "../../components/Dialogs";
+import { EventName } from "../../components/EventName";
+import { HallContext, useActions, useVenue } from "../../hooks/useVenue";
 
-const Stage = lazy(() => import("../../components/Stage").then((m) => ({ default: m.Stage })))
+const Stage = lazy(() => import("../../components/Stage").then((m) => ({ default: m.Stage })));
 
-export const Route = createFileRoute("/_hall")({ component: HallLayout })
+export const Route = createFileRoute("/_hall")({ component: HallLayout });
 
 function HallLayout() {
-  const query = useVenue()
-  const router = useRouter()
-  if (!query.data) return <Loading query={query} />
-  const { state } = query.data
+  const query = useVenue();
+  const router = useRouter();
+  if (!query.data) return <Loading query={query} />;
+  const { state } = query.data;
   if (!state) {
-    const next = router.state.location.pathname === "/live" ? "/live" : undefined
-    return <Navigate to="/login" search={{ next }} replace />
+    const next = router.state.location.pathname === "/live" ? "/live" : undefined;
+    return <Navigate to="/login" search={{ next }} replace />;
   }
-  return <Hall key={state.eventId + state.me.id} state={state} offline={query.isError} />
+  return <Hall key={state.eventId + state.me.id} state={state} offline={query.isError} />;
 }
 
 function Hall({ state, offline }: { state: Venue; offline: boolean }) {
-  const { me, live, eventId } = state
-  const actions = useActions(eventId)
-  const navigate = Route.useNavigate()
-  const onLivePage = useLocation({ select: (location) => location.pathname === "/live" })
+  const { me, live, eventId } = state;
+  const actions = useActions(eventId);
+  const navigate = Route.useNavigate();
+  const onLivePage = useLocation({ select: (location) => location.pathname === "/live" });
   return (
     <HallContext value={{ state, actions }}>
       <header className="border-b border-line bg-white">
@@ -96,7 +96,7 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
                 confirmLabel="終了する"
                 onConfirm={async () => {
                   if (await actions.run({ type: "close" }))
-                    await navigate({ to: "/venue", replace: true })
+                    await navigate({ to: "/venue", replace: true });
                 }}
               >
                 <Square size={15} />
@@ -107,7 +107,7 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
                 className="border-transparent bg-ink text-white hover:bg-[#454542]"
                 disabled={actions.busy}
                 onClick={async () => {
-                  if (await actions.run({ type: "open" })) await navigate({ to: "/live" })
+                  if (await actions.run({ type: "open" })) await navigate({ to: "/live" });
                 }}
               >
                 <Play size={15} />
@@ -149,5 +149,5 @@ function Hall({ state, offline }: { state: Venue; offline: boolean }) {
         </div>
       </main>
     </HallContext>
-  )
+  );
 }

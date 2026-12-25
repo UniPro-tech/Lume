@@ -1,10 +1,10 @@
-import { Button } from "@base-ui/react/button"
-import { Link } from "@tanstack/react-router"
-import { createAuthClient } from "better-auth/react"
-import { ArrowRight, LogOut, MonitorPlay } from "lucide-react"
-import { useState } from "react"
+import { Button } from "@base-ui/react/button";
+import { Link } from "@tanstack/react-router";
+import { createAuthClient } from "better-auth/react";
+import { ArrowRight, LogOut, MonitorPlay } from "lucide-react";
+import { useState } from "react";
 
-const auth = createAuthClient()
+const auth = createAuthClient();
 
 export function Brand() {
   return (
@@ -12,7 +12,7 @@ export function Brand() {
       <img className="size-6.5 sm:size-8" src="/lume.svg" alt="" width="32" height="32" />
       Lume
     </span>
-  )
+  );
 }
 
 export function Loading({ query }: { query: { isError: boolean; refetch: () => void } }) {
@@ -21,28 +21,28 @@ export function Loading({ query }: { query: { isError: boolean; refetch: () => v
       <Brand />
       {query.isError && <Button onClick={() => query.refetch()}>会場に再接続</Button>}
     </main>
-  )
+  );
 }
 
 export function Login({ configured, callbackURL }: { configured: boolean; callbackURL: string }) {
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(() =>
     new URLSearchParams(window.location.search).has("error"),
-  )
+  );
   async function signIn() {
-    setPending(true)
-    setFailed(false)
+    setPending(true);
+    setFailed(false);
     try {
       const result = await auth.signIn.social({
         provider: "unique",
         callbackURL,
         errorCallbackURL: "/login?error=login",
-      })
-      if (result.error) setFailed(true)
+      });
+      if (result.error) setFailed(true);
     } catch {
-      setFailed(true)
+      setFailed(true);
     } finally {
-      setPending(false)
+      setPending(false);
     }
   }
 
@@ -87,20 +87,20 @@ export function Login({ configured, callbackURL }: { configured: boolean; callba
         LIGHT up every TALK.
       </footer>
     </div>
-  )
+  );
 }
 
 export function Logout() {
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState(false);
   async function signOut() {
-    const result = await auth.signOut().catch(() => null)
-    if (!result || result.error) return setFailed(true)
-    window.location.replace("/login")
+    const result = await auth.signOut().catch(() => null);
+    if (!result || result.error) return setFailed(true);
+    window.location.replace("/login");
   }
   return (
     <Button className="btn-quiet" aria-label="ログアウト" title="ログアウト" onClick={signOut}>
       <LogOut size={18} />
       {failed && "再試行"}
     </Button>
-  )
+  );
 }

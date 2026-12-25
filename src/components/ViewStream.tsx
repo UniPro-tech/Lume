@@ -1,22 +1,22 @@
-import { Button } from "@base-ui/react/button"
-import { Monitor } from "lucide-react"
-import type { ViewState } from "../api"
-import { useReactions } from "../hooks/useReactions"
-import { useRoom } from "../hooks/useRoom"
-import { Danmaku } from "./Danmaku"
-import { Audio, ReactionBursts, Video } from "./Media"
+import { Button } from "@base-ui/react/button";
+import { Monitor } from "lucide-react";
+import type { ViewState } from "../api";
+import { useReactions } from "../hooks/useReactions";
+import { useRoom } from "../hooks/useRoom";
+import { Danmaku } from "./Danmaku";
+import { Audio, ReactionBursts, Video } from "./Media";
 
 function streamMessage(stream: ReturnType<typeof useRoom>, title: string | null) {
-  if (stream.reconnecting) return "再接続中…"
-  if (stream.joining) return "接続中…"
-  if (!stream.connected) return "配信に接続できません"
-  return title ? "画面共有を待っています" : "次の発表を待っています"
+  if (stream.reconnecting) return "再接続中…";
+  if (stream.joining) return "接続中…";
+  if (!stream.connected) return "配信に接続できません";
+  return title ? "画面共有を待っています" : "次の発表を待っています";
 }
 
 export function ViewStream({ state }: { state: ViewState }) {
-  const stream = useRoom(state.eventId, { viewOnly: true })
-  const { room, screen, connected, joining, reconnecting } = stream
-  const reaction = useReactions(room, state.lastTalkId, connected)
+  const stream = useRoom(state.eventId, { viewOnly: true });
+  const { room, screen, connected, joining, reconnecting } = stream;
+  const reaction = useReactions(room, state.lastTalkId, connected);
   return (
     <>
       {screen ? (
@@ -47,5 +47,5 @@ export function ViewStream({ state }: { state: ViewState }) {
         <h1 className="wrap-anywhere">{state.eventName}</h1>
       </div>
     </>
-  )
+  );
 }
