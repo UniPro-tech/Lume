@@ -1,0 +1,18 @@
+# Changelog
+
+## [0.1.0](https://github.com/UniPro-tech/Lume/compare/v0.0.1...v0.1.0) (2026-12-25)
+
+
+### Features
+
+* add Tailwind CSS styles and configuration ([5ae2500](https://github.com/UniPro-tech/Lume/commit/5ae25005f64d95a2faa5dcb87dbd62aa1f3bd1f7))
+* Implement participant identity hashing and update media ticketing logic ([2647916](https://github.com/UniPro-tech/Lume/commit/2647916dc0d2b1360f2dfbbd55f5c9a003444107))
+
+
+### Bug Fixes
+
+* log room failures and recovered panics ([c26943b](https://github.com/UniPro-tech/Lume/commit/c26943b44901c6827425de6c783f6edfc69a91d8))
+* nodecgを消した ([e84ebd9](https://github.com/UniPro-tech/Lume/commit/e84ebd9c239c2a57e65997794dbfcf350a5bcfd3))
+* nodecgを消した ([#24](https://github.com/UniPro-tech/Lume/issues/24)) ([e84ebd9](https://github.com/UniPro-tech/Lume/commit/e84ebd9c239c2a57e65997794dbfcf350a5bcfd3))
+* persist settings before rendering and require secure room access ([b60a829](https://github.com/UniPro-tech/Lume/commit/b60a8298e5c0f105ed7b46c0a9153b47c68354ef))
+* report OIDC failures without response payloads ([9b2a27a](https://github.com/UniPro-tech/Lume/commit/9b2a27ad3a78e1cafd1fcb8e2d65b4a5538bcdc7))
