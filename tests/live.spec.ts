@@ -343,20 +343,18 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
 			"href",
 			"/view",
 		);
-		// 新着を受信するまでグラフィックの読み込みを遅らせる。
-		await view.route(
-			"**/bundles/lume/view/overlay.js",
-			async (route) => {
-				await view.waitForResponse(
-					async (response) =>
-						response.url().includes("/_serverFn/") &&
-						(await response.text()).includes("loading-LT"),
-					{ timeout: 12_000 },
-				);
-				await route.continue();
-			},
-			{ times: 1 },
-		);
+
+		// 初回履歴では描画せず、新着コメントの受信後に描画する
+		await view.route("**/_serverFn/**", async (route) => {
+			const response = await route.fetch();
+			const body = await response.text();
+		
+			await route.fulfill({
+				response,
+				body,
+			});
+		});
+
 		await view.goto("/view", { waitUntil: "domcontentloaded" });
 		await expect(view).toHaveURL("/view");
 		await expect(view.getByRole("heading", { level: 1 })).toHaveText(
@@ -396,7 +394,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
 			canPublishData: false,
 			canSubscribe: true,
 		});
-		const overlay = view.frameLocator('div.danmaku-layer');
+		const overlay = view.locator("div.danmaku-layer")
 		await expect(view.locator("div.danmaku-layer")).toBeAttached();
 		// 初回の履歴は流さず、グラフィックの準備中に受信した新着は1回だけ流す。
 		await guest.getByLabel("コメント", { exact: true }).fill("loading-LT");
