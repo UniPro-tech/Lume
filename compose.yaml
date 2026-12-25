@@ -1,4 +1,4 @@
-# 公開済みのイメージを使う本番構成。compose.prod.yaml でもこの設定を使う。
+# 共通設定。compose.yaml 単体では公開済みイメージを使う。
 services:
   app:
     image: ghcr.io/unipro-tech/lume-app:${APP_TAG:-latest}
@@ -31,10 +31,14 @@ services:
     image: ghcr.io/unipro-tech/lume-nodecg:${NODECG_TAG:-latest}
     init: true
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:9090:9090"
 
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:15432:5432"
     environment:
       POSTGRES_DB: lume
       POSTGRES_USER: lume

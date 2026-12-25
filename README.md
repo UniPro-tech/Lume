@@ -24,8 +24,8 @@
 | `UNIQUE_CLIENT_ID`                      | UniQUE のクライアント ID                                                                            |
 | `UNIQUE_CLIENT_SECRET`                  | 機密クライアントのシークレット                                                                      |
 | `DATABASE_URL`                          | (開発用・オプション) 開発用ホストから見た PostgreSQL の Database URL                                |
-| `COMPOSE_DATABASE_URL`                  | 本番環境の PostgreSQL の Database URL                                                               |
-| `POSTGRES_PASSWORD`                     | 本番用 PostgreSQL の初期パスワード。既存の DB は初期化時のパスワードを使います                      |
+| `COMPOSE_DATABASE_URL`                  | Compose 内から接続する PostgreSQL の Database URL                                                   |
+| `POSTGRES_PASSWORD`                     | PostgreSQL の初期パスワード。既存の DB は初期化時のパスワードを使います                             |
 | `LIVEKIT_API_URL`                       | LiveKit サーバーの URL                                                                              |
 | `LIVEKIT_WS_URL`                        | ブラウザ用の接続先 `ws://127.0.0.1:7880`                                                            |
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit と app が共有する API キーと秘密値。`LIVEKIT_API_SECRET` については 32byte 以上のランダム値 |
@@ -34,7 +34,7 @@
 
 ### Quick Start: Use with Docker
 
-開発は `make dev` で起動し、[http://localhost:5174](http://localhost:5174) を開きます。`.env` がなければ自動生成します。ログインには UniQUE の設定が必要です。
+手元の変更を反映するには `make dev` を実行し、[http://localhost:5173](http://localhost:5173) を開きます。`.env` がなければ自動生成します。ログインには UniQUE の設定が必要です。
 
 #### 初期設定
 
@@ -46,8 +46,8 @@
    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app node:24-bookworm-slim node scripts/init-env.mjs
    ```
 
-2. OIDCの設定を `.env` に追記する。UniQUE に開発用の `http://localhost:5174/api/auth/callback/unique` と本番用の `https://<公開ホスト名>/api/auth/callback/unique` を登録します。
-3. 以下から起動する環境を選ぶ。設定変更後も同じコマンドで反映できます。起動時に DB マイグレーションを実行します。
+2. OIDCの設定を `.env` に追記する。ローカルでは UniQUE に `http://localhost:5173/api/auth/callback/unique` を登録します。
+3. 以下のコマンドで起動・更新する。同じディレクトリでは開発と本番で `.env`、ポート、DB を共用し、起動時にマイグレーションを実行します。
 
 | 用途                         | コマンド         | Docker Compose で直接実行する場合                       |
 | ---------------------------- | ---------------- | ------------------------------------------------------- |
@@ -55,17 +55,7 @@
 | 本番へ手元のコードを反映     | `make prod`      | `docker compose -f compose.prod.yaml up --build --wait` |
 | 本番へ公開済みイメージを反映 | `make prod-pull` | `docker compose up --pull always --wait`                |
 
-#### 開発
-
-- `src/` の編集は Vite が自動反映します。`public/` と `nodecg/graphics/` もホストのファイルを読み込みます。依存関係・マイグレーション・NodeCG 拡張の変更も監視する場合は `make dev-watch` で起動します。
-- `make dev` では `.env.dev` があれば開発専用の設定として使います。Compose を直接使う場合は `docker compose --env-file .env.dev -f compose.dev.yaml …` と指定します。5173 番が空いていて既存のコールバックを使う場合は `DEV_APP_PORT=5173 make dev` で起動できます。
-- 開発専用の DB は `127.0.0.1:15433`、NodeCG は `127.0.0.1:9091`、LiveKit は TCP 7890・7891 と UDP 7892 を使います。`make e2e` でブラウザテスト、`make dev-logs` でログ確認、`make dev-down` で停止できます。
-
-#### 本番
-
-- `make prod` は現在の作業ツリーからアプリと NodeCG をビルドします。アプリはビルド済みの `dist/` を配信します。`make prod-pull` は GitHub Container Registry の公開版を使います。`APP_TAG` と `NODECG_TAG` の既定値は `latest` です。
-- 両方の本番構成は従来の `database` ボリュームを共用します。既存のディレクトリと Compose プロジェクト名を維持してください。`make prod-logs` でログを確認し、`make prod-down` でデータを残して停止できます。配信中の更新は接続が切れる場合があります。
-- 外部公開時は `BETTER_AUTH_URL` と `LIVEKIT_WS_URL` を公開 URL に合わせ、HTTPS と WSS をそれぞれホストの `127.0.0.1:5173` と `127.0.0.1:7880` に転送します。`LIVEKIT_NODE_IP` は視聴者から届く IP、`LIVEKIT_MEDIA_BIND_IP` はホストで TCP 7881 と UDP 7882 を受ける IP に設定します。DB と NodeCG のポートは本番ではホストに公開しません。
+`make dev` と `make prod` はどちらもアプリと NodeCG を手元のコードからビルドします。開発では Vite、本番ではビルド済みの `dist/` を使います。停止は `docker compose down` で行えます。
 
 ## How to use
 
@@ -140,7 +130,7 @@ docker compose exec app pnpm host revoke <ユーザーID>
 - 公開用 API は登壇リストやコメント履歴を返しません。発表中のタイトルと、弾幕用に直近 10 秒のコメントの ID・本文を取得できます。LiveKit では、会員の表示名や会員 ID を渡さず、大会ごとの識別子を使います。
 - Compose が [NodeCG](https://www.nodecg.dev/docs/concepts-and-terminology/) を起動します。アプリのサーバーは [NodeCG の静的マウント](https://www.nodecg.dev/docs/mounts/) の HTML・CSS・JS だけを中継します。視聴者は 9090 の転送不要です。コメント本文は `/view` から同じタブ内のグラフィックに渡し、NodeCG には保存しません。
 - 弾幕は常時オンです。アプリのサーバーは [NodeCG のカスタムルート](https://www.nodecg.dev/docs/custom-routes/) で稼働状態を確認し、NodeCG に接続できないときは公開用 API からコメント本文を返しません。映像・音声はそのまま視聴できます。
-- `package.json` の `nodecg` が [バンドルの定義](https://www.nodecg.dev/docs/manifest/) です。バンドルの定義や `nodecg/` 内のファイルを変更した場合は、`docker compose up -d --build nodecg` を実行して変更を反映します。
+- `package.json` の `nodecg` が [バンドルの定義](https://www.nodecg.dev/docs/manifest/) です。バンドルの定義や `nodecg/` 内のファイルを変更した場合は、`make dev` を実行して変更を反映します。
 
 ### LiveKit の接続
 
@@ -185,8 +175,8 @@ docker compose exec app pnpm build
 docker compose exec app pnpm db:generate
 docker compose exec app pnpm db:migrate
 
-# 通常の Compose 起動後、Playwright 用コンテナでテスト
-docker compose -f compose.yaml -f compose.test.yaml run --build --rm e2e
+# Playwright 用コンテナでテスト
+make e2e
 ```
 
 生成した SQL とメタデータは `drizzle/` に置きます。初回のマイグレーションで会場を 1 行作成します。Vitest の DB テストと Playwright はテストごとに一時 DB を作成します。DB 作成権限のある開発用 PostgreSQL を使ってください。`DATABASE_URL` がないときは Vitest の DB テストのみスキップします。
