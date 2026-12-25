@@ -19,7 +19,6 @@ ENV BUNDLE_DIR=/opt/nodecg/node_modules/nodecg/bundles/lume
 COPY package.json ${BUNDLE_DIR}/
 COPY nodecg/extension.js ${BUNDLE_DIR}/
 COPY nodecg/graphics ${BUNDLE_DIR}/graphics
-COPY nodecg/dashboard ${BUNDLE_DIR}/dashboard
 
 RUN mkdir -p cfg db logs assets node_modules \
     && ln -s ../../soundjs node_modules/soundjs \

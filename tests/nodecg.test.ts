@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { commentsEnabled, getGraphic } from "../src/server/nodecg"
+import { getGraphic, nodecgAvailable } from "../src/server/nodecg"
 
 describe("NodeCG との連携", () => {
   const request = vi.fn<typeof fetch>()
@@ -15,24 +15,23 @@ describe("NodeCG との連携", () => {
     vi.unstubAllEnvs()
   })
 
-  it("表示設定が明示的に true のときだけコメントを公開する", async () => {
-    request.mockResolvedValueOnce(Response.json(true))
-    expect(await commentsEnabled()).toBe(true)
-    expect(request).toHaveBeenCalledWith(new URL("http://nodecg.test:9090/lume/show-comments"), {
+  it("NodeCG の稼働中だけコメントを公開する", async () => {
+    request.mockResolvedValueOnce(Response.json({ status: "ok" }))
+    expect(await nodecgAvailable()).toBe(true)
+    expect(request).toHaveBeenCalledWith(new URL("http://nodecg.test:9090/lume/status"), {
       redirect: "error",
       signal: expect.any(AbortSignal),
     })
     for (const response of [
-      Response.json(false),
-      Response.json("true"),
-      Response.json(true, { status: 503 }),
+      Response.json({ status: "error" }),
+      Response.json({ status: "ok" }, { status: 503 }),
       new Response("invalid"),
     ]) {
       request.mockResolvedValueOnce(response)
-      expect(await commentsEnabled()).toBe(false)
+      expect(await nodecgAvailable()).toBe(false)
     }
     request.mockRejectedValueOnce(new Error("offline"))
-    expect(await commentsEnabled()).toBe(false)
+    expect(await nodecgAvailable()).toBe(false)
   })
 
   it("許可したグラフィックだけを取得して、本文とアプリ側で設定したヘッダーだけを返す", async () => {

@@ -16,14 +16,6 @@
         "width": 1920,
         "height": 1080
       }
-    ],
-    "dashboardPanels": [
-      {
-        "name": "overlay",
-        "title": "Lume 配信画面",
-        "file": "overlay.html",
-        "width": 2
-      }
     ]
   },
   "type": "module",
