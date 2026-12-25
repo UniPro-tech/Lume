@@ -95,7 +95,7 @@ docker compose exec app pnpm host revoke <ユーザーID>
 5. 画面共有の停止や退室だけでは発表は終了しません。再入室後は必要に応じて共有とマイクをオンにします。本人の「発表を終了」または司会の「強制終了」で交代できます。司会自身の発表後もオンにしていたマイクは継続します。
 6. 「大会を終了」の確認を承認すると Room を閉じ、登壇リストとコメントを削除し、大会名を初期値に戻します。ユーザー、ログインセッション、司会権限は残ります。次回も同じ URL で開催できます。
 
-### 視聴専用画面と NodeCG
+### 視聴専用画面
 
 [`/view`](http://localhost:5173/view) を直接開くか、ログイン画面で「ログインせずに視聴する」、配信ページで「配信画面だけを開く」を押します。開催前は大会名を表示して待機し、大会が始まると自動で入室します。音声が出ない場合は、ブラウザでこのサイトの音声の自動再生が許可されているか確認してください。
 
@@ -103,9 +103,7 @@ docker compose exec app pnpm host revoke <ユーザーID>
 
 - 大会名は映像の左上に表示され、司会が編集すると追従します。視聴開始後の弾幕は司会も含めて黒い縁取りの白い太字で、右から左へ約 4 秒で流れます。長文は読みやすいように速度を制限します。拍手などは LiveKit から直接受け取ります。
 - 公開用 API は登壇リストやコメント履歴を返しません。発表中のタイトルと、弾幕用に直近 10 秒のコメントの ID・本文を取得できます。LiveKit では、会員の表示名や会員 ID を渡さず、大会ごとの識別子を使います。
-- Compose が [NodeCG](https://www.nodecg.dev/docs/concepts-and-terminology/) を起動します。アプリのサーバーは [NodeCG の静的マウント](https://www.nodecg.dev/docs/mounts/) の HTML・CSS・JS だけを中継します。視聴者は 9090 の転送不要です。コメント本文は `/view` から同じタブ内のグラフィックに渡し、NodeCG には保存しません。
-- 弾幕は常時オンです。アプリのサーバーは [NodeCG のカスタムルート](https://www.nodecg.dev/docs/custom-routes/) で稼働状態を確認し、NodeCG に接続できないときは公開用 API からコメント本文を返しません。映像・音声はそのまま視聴できます。
-- `package.json` の `nodecg` が [バンドルの定義](https://www.nodecg.dev/docs/manifest/) です。バンドルの定義や `nodecg/` 内のファイルを変更した場合は、`docker compose up -d --build nodecg` を実行して変更を反映します。
+- 弾幕は常時オンです。
 
 ### LiveKit の接続
 
@@ -182,10 +180,6 @@ Copyrights:
 Copyright (c) 2022–present Jason Sofonia & Justine De Caires<br/>
 Copyright (c) 2014–2021 Twitter
 ```
-
-### [NodeCG](https://github.com/nodecg/nodecg)
-
-NodeCG is a broadcast graphics framework and application. It enables you to write complex, dynamic broadcast graphics using the web platform.
 
 ### [LiveKit](https://github.com/livekit/livekit)
 
