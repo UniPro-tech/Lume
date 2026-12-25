@@ -396,12 +396,12 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
 			canPublishData: false,
 			canSubscribe: true,
 		});
-		const overlay = view.frameLocator('iframe[title="弾幕"]');
-		await expect(view.locator("iframe")).toBeAttached();
+		const overlay = view.frameLocator('div.danmaku-layer');
+		await expect(view.locator("div.danmaku-layer")).toBeAttached();
 		// 初回の履歴は流さず、グラフィックの準備中に受信した新着は1回だけ流す。
 		await guest.getByLabel("コメント", { exact: true }).fill("loading-LT");
 		await button(guest, "送信").click();
-		await expect(view.locator("iframe")).toBeVisible();
+		await expect(view.locator("div.danmaku-layer")).toBeVisible();
 		await expect(overlay.getByText("loading-LT")).toHaveCount(1);
 		await expect(overlay.locator('script[src*="socket"]')).toHaveCount(0);
 		await expect(overlay.getByText("ようこそ！")).toHaveCount(0);
