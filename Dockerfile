@@ -40,4 +40,5 @@ WORKDIR /app
 USER node
 COPY --chown=node:node package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
+COPY --chown=node:node . .
 CMD ["sh", "-c", "pnpm db:migrate && pnpm dev --host 0.0.0.0"]
