@@ -9,11 +9,18 @@ function request(path: string) {
   return fetch(url, { redirect: "error", signal: AbortSignal.timeout(1000) })
 }
 
-// 設定を確認できない場合も公開用 API には本文を返さない。
-export async function commentsEnabled() {
+// NodeCG の稼働状態を確認できない場合も公開用 API には本文を返さない。
+export async function nodecgAvailable() {
   try {
-    const response = await request("/lume/show-comments")
-    return response.ok && (await response.json()) === true
+    const response = await request("/lume/status")
+    const status: unknown = await response.json()
+    return (
+      response.ok &&
+      typeof status === "object" &&
+      status !== null &&
+      "status" in status &&
+      status.status === "ok"
+    )
   } catch {
     return false
   }

@@ -2,7 +2,7 @@ import { createMiddleware, createServerFn } from "@tanstack/react-start"
 import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/server"
 import { commandInput, commentsInput, eventInput } from "./model"
 import { auth, configured } from "./server/auth"
-import { commentsEnabled } from "./server/nodecg"
+import { nodecgAvailable } from "./server/nodecg"
 import {
   execute,
   join,
@@ -77,7 +77,7 @@ export const getView = api({ method: "GET" }).handler(() => readView())
 export const getDanmaku = api({ method: "GET" })
   .validator(eventInput)
   .handler(async ({ data }) => {
-    if (!(await commentsEnabled())) return null
+    if (!(await nodecgAvailable())) return null
     return readDanmaku(data.eventId)
   })
 

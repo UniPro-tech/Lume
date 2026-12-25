@@ -2,12 +2,28 @@ FROM node:24-bookworm-slim AS node
 
 FROM node AS nodecg
 ARG RES_OPTIONS
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        python3 \
+        make \
+        g++ \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /opt/nodecg
 RUN npm install --no-audit --no-fund --omit=dev --no-save nodecg@2.8.2
+
 WORKDIR /opt/nodecg/node_modules/nodecg
-RUN mkdir -p cfg bundles/lume db logs assets node_modules \
+ENV BUNDLE_DIR=/opt/nodecg/node_modules/nodecg/bundles/lume
+
+COPY package.json ${BUNDLE_DIR}/
+COPY nodecg/extension.js ${BUNDLE_DIR}/
+COPY nodecg/graphics ${BUNDLE_DIR}/graphics
+
+RUN mkdir -p cfg db logs assets node_modules \
     && ln -s ../../soundjs node_modules/soundjs \
     && chown -R node:node db logs assets
+
 USER node
 CMD ["node", "index.js"]
 
