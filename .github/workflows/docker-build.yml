@@ -47,6 +47,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
 
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@68827325e0b33c7199eb31dd4e31fbe9023e06e3 # v3
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4
 
@@ -69,7 +72,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=${{ steps.context.outputs.target }}
             org.opencontainers.image.vendor=All-Japan Digital Creative Club UniProject
-            org.opencontainers.image.licenses=AGPL-3.0
+            org.opencontainers.image.licenses=Apache-2.0
 
       - name: Build & Push
         id: build
@@ -78,6 +81,7 @@ jobs:
           context: .
           file: ./Dockerfile
           target: ${{ steps.context.outputs.target }}
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
