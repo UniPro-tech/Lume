@@ -9,8 +9,6 @@ services:
         condition: service_healthy
       livekit:
         condition: service_started
-      nodecg:
-        condition: service_started
     volumes:
       - .:/app
       - dependencies:/app/node_modules
