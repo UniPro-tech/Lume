@@ -16,7 +16,6 @@ import { Route as ViewRouteImport } from './routes/view'
 import { Route as HallLiveRouteImport } from './routes/_hall/live'
 import { Route as HallVenueRouteImport } from './routes/_hall/venue'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as BundlesLumeViewFileRouteImport } from './routes/bundles.lume.view.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,11 +51,6 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BundlesLumeViewFileRoute = BundlesLumeViewFileRouteImport.update({
-  id: '/bundles/lume/view/$file',
-  path: '/bundles/lume/view/$file',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -65,7 +59,6 @@ export interface FileRoutesByFullPath {
   '/live': typeof HallLiveRoute
   '/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/bundles/lume/view/$file': typeof BundlesLumeViewFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -74,7 +67,6 @@ export interface FileRoutesByTo {
   '/live': typeof HallLiveRoute
   '/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/bundles/lume/view/$file': typeof BundlesLumeViewFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -85,27 +77,12 @@ export interface FileRoutesById {
   '/_hall/live': typeof HallLiveRoute
   '/_hall/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/bundles/lume/view/$file': typeof BundlesLumeViewFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/login'
-    | '/view'
-    | '/live'
-    | '/venue'
-    | '/api/auth/$'
-    | '/bundles/lume/view/$file'
+  fullPaths: '/' | '/login' | '/view' | '/live' | '/venue' | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/login'
-    | '/view'
-    | '/live'
-    | '/venue'
-    | '/api/auth/$'
-    | '/bundles/lume/view/$file'
+  to: '/' | '/login' | '/view' | '/live' | '/venue' | '/api/auth/$'
   id:
     | '__root__'
     | '/'
@@ -115,7 +92,6 @@ export interface FileRouteTypes {
     | '/_hall/live'
     | '/_hall/venue'
     | '/api/auth/$'
-    | '/bundles/lume/view/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -124,7 +100,6 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ViewRoute: typeof ViewRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
-  BundlesLumeViewFileRoute: typeof BundlesLumeViewFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -178,13 +153,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/bundles/lume/view/$file': {
-      id: '/bundles/lume/view/$file'
-      path: '/bundles/lume/view/$file'
-      fullPath: '/bundles/lume/view/$file'
-      preLoaderRoute: typeof BundlesLumeViewFileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -208,7 +176,6 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ViewRoute: ViewRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
-  BundlesLumeViewFileRoute: BundlesLumeViewFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
