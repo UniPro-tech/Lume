@@ -106,7 +106,7 @@ docker compose exec app pnpm host revoke <ユーザーID>
 - Compose が [NodeCG](https://www.nodecg.dev/docs/concepts-and-terminology/) を起動します。アプリのサーバーは [NodeCG の静的マウント](https://www.nodecg.dev/docs/mounts/) の HTML・CSS・JS だけを中継します。視聴者は 9090 の転送不要です。コメント本文は `/view` から同じタブ内のグラフィックに渡し、NodeCG には保存しません。
 - アプリのサーバーが [NodeCG のカスタムルート](https://www.nodecg.dev/docs/custom-routes/) から弾幕の表示設定を読み取ります。設定がオフのときや NodeCG に接続できないときは、公開用 API からコメント本文を返しません。映像・音声はそのまま視聴できます。
 - [NodeCG ダッシュボード](http://127.0.0.1:9090/dashboard/) の「Lume 配信画面」で「弾幕を表示する」を切り替えると、すべての視聴専用画面に反映されます。ダッシュボードはローカル開発用で、UniQUE 認証の対象外です。外部に公開せず、別 PC から管理するときだけ 9090/TCP も手元に転送してください。
-- `package.json` の `nodecg` が [バンドルの定義](https://www.nodecg.dev/docs/manifest/) です。定義や `nodecg/extension.js` を変更したら `docker compose restart nodecg` を実行します。旧構成から更新する場合は `docker compose up -d --build` で拡張機能のマウントを反映します。
+- `package.json` の `nodecg` が [バンドルの定義](https://www.nodecg.dev/docs/manifest/) です。バンドルの定義や `nodecg/` 内のファイルを変更した場合は、`docker compose up -d --build nodecg` を実行して変更を反映します。
 
 ### LiveKit の接続
 

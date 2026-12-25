@@ -22,12 +22,9 @@ services:
     build:
       context: .
       target: nodecg
+      args:
+        RES_OPTIONS: ${RES_OPTIONS:-}
     init: true
-    volumes:
-      - ./package.json:/opt/nodecg/node_modules/nodecg/bundles/lume/package.json:ro
-      - ./nodecg/extension.js:/opt/nodecg/node_modules/nodecg/bundles/lume/extension.js:ro
-      - ./nodecg/graphics:/opt/nodecg/node_modules/nodecg/bundles/lume/graphics:ro
-      - ./nodecg/dashboard:/opt/nodecg/node_modules/nodecg/bundles/lume/dashboard:ro
     ports:
       - "127.0.0.1:9090:9090"
 
