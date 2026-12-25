@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterAll, assert, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { dayKey, fromJapanTime, japanTime, shiftDay } from "../src/calendar"
 import type { Operation } from "../src/model"
 import { media } from "../src/server/livekit"
@@ -194,11 +194,12 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       )
       expect((await state()).talks).toEqual([])
       await scheduleNow()
-      await run("host", { type: "open" })
-      await expect(maintenance.importLegacyTalks(eventId)).rejects.toThrow("開催前")
-      await reserve("a")
-      const [target] = await list()
       const liveId = eventId
+      await run("host", { type: "open" })
+      await expect(maintenance.importLegacyTalks(liveId)).rejects.toThrow("開催前")
+      await reserve("a")
+      const target = (await list()).find((event) => event.eventId !== liveId && !event.live)
+      assert.isDefined(target)
       eventId = target.eventId
       await register("a", "登録済み")
       expect(await maintenance.importLegacyTalks(eventId)).toBe(2)
