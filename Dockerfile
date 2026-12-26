@@ -1,8 +1,9 @@
 FROM node:24-bookworm-slim AS node
 
 FROM node AS pnpm
-ARG RES_OPTIONS
-RUN npm install --global pnpm@12.30.1 && mkdir /app && chown node:node /app
+COPY --from=ghcr.io/pnpm/pnpm:12.30.1 /opt/pnpm /opt/pnpm
+RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/$bin" "/usr/local/bin/$bin"; done \
+    && mkdir /app && chown node:node /app
 WORKDIR /app
 USER node
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./

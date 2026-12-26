@@ -23,16 +23,13 @@
 | `UNIQUE_ISSUER`                         | [Discovery](https://auth.uniproject.jp/.well-known/openid-configuration) の issuer と合わせます     |
 | `UNIQUE_CLIENT_ID`                      | UniQUE のクライアント ID                                                                            |
 | `UNIQUE_CLIENT_SECRET`                  | 機密クライアントのシークレット                                                                      |
-| `DATABASE_URL`                          | (開発用・オプション) 開発用ホストから見た PostgreSQL の Database URL                                |
-| `COMPOSE_DATABASE_URL`                  | Compose 内から接続する PostgreSQL の Database URL                                                   |
-| `POSTGRES_PASSWORD`                     | PostgreSQL の初期パスワード。既存の DB は初期化時のパスワードを使います                             |
-| `PGPASSWORD`                            | アプリの DB 接続用パスワード。`.env.example` では `POSTGRES_PASSWORD` と同じ値を渡します            |
+| `DATABASE_URL`                          | Compose 内から接続する PostgreSQL の Database URL                                                   |
+| `PGPASSWORD`                            | PostgreSQL とアプリで共有する DB パスワード                                                         |
 | `PGSSLMODE`                             | 外部 PostgreSQL で TLS が必要な場合は `require` などを指定します                                    |
 | `LIVEKIT_API_URL`                       | LiveKit サーバーの URL                                                                              |
 | `LIVEKIT_WS_URL`                        | ブラウザ用の接続先 `ws://127.0.0.1:7880`                                                            |
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit と app が共有する API キーと秘密値。`LIVEKIT_API_SECRET` については 32byte 以上のランダム値 |
 | `LIVEKIT_NODE_IP`                       | WebRTC の ICE 候補として通知するホストの IP であり利用者から見た LiveKit サーバーのIPアドレス       |
-| `NODECG_URL`                            | NodeCG サーバーの URL                                                                               |
 
 ### Quick Start: Use with Docker
 
@@ -49,6 +46,8 @@
    # .env がすでに存在する場合は上書きされないので注意すること
    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/app" -w /app node:24-bookworm-slim node scripts/init-env.mjs
    ```
+
+   既存の `.env` は自動更新されません。旧設定から移行する場合は、`COMPOSE_DATABASE_URL` の値を `DATABASE_URL` に、`POSTGRES_PASSWORD` の値を `PGPASSWORD` に移し、旧変数を削除してください。
 
 2. OIDCの設定を `.env` に追記する。ローカルでは UniQUE に `http://localhost:5173/api/auth/callback/unique` を登録します。
 3. 以下のコマンドで起動・更新する。同じディレクトリでは開発と本番で `.env`、ポート、DB を共用し、起動時にマイグレーションを実行します。
@@ -83,7 +82,6 @@ docker compose exec app pnpm host import-talks 大会ID --confirm
 ```sh
 docker compose exec -T db createdb -U lume lume_rollback
 docker compose exec -T db pg_restore -U lume --exit-on-error -d lume_rollback < ../lume-before-calendar.dump
-# 旧版の COMPOSE_DATABASE_URL の末尾を /lume_rollback に変更してから起動する
 ```
 
 ## How to use
@@ -218,7 +216,7 @@ make e2e
 
 生成した SQL とメタデータは `drizzle/` に置きます。初回のマイグレーションで会場を 1 行作成します。Vitest の DB テストと Playwright はテストごとに一時 DB を作成します。DB 作成権限のある開発用 PostgreSQL を使ってください。`DATABASE_URL` がないときは Vitest の DB テストのみスキップします。
 
-ホストで `.env` を読み込むツールが変数展開に対応していない場合は、`PGPASSWORD` に `POSTGRES_PASSWORD` と同じ値を直接指定してください。
+ホストから Vitest の DB テストや `pg` を直接実行する場合は、ホストから接続できる値を `DATABASE_URL` に設定してください。PostgreSQL のパスワードには `.env` の `PGPASSWORD` を使用します。
 
 Playwright は別ポートでアプリとテスト用 OIDC プロバイダーを起動し、ログインした 3 人と未ログインの視聴者、仮想マイク・画面、実際の LiveKit と NodeCG を使います。弾幕の表示をオンにして実行してください。実際の UniQUE アカウントは不要です。ホストに Node.js 24 と pnpm を用意する場合は、ホストから接続可能な DB・LiveKit・NodeCG の環境変数を設定し、`pnpm exec playwright install chromium` 後に `pnpm test:e2e` でも実行できます。
 

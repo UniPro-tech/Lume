@@ -4,20 +4,9 @@ services:
     image: ghcr.io/unipro-tech/lume-app:${APP_TAG:-latest}
     init: true
     restart: unless-stopped
-    environment:
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:5173}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
-      UNIQUE_ISSUER: ${UNIQUE_ISSUER:-}
-      UNIQUE_CLIENT_ID: ${UNIQUE_CLIENT_ID:-}
-      UNIQUE_CLIENT_SECRET: ${UNIQUE_CLIENT_SECRET:-}
-      DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL:?DATABASE_URL is required}}
-      PGPASSWORD: ${PGPASSWORD:-}
-      PGSSLMODE: ${PGSSLMODE:-}
-      LIVEKIT_API_URL: ${LIVEKIT_API_URL:-http://livekit:7880}
-      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?LIVEKIT_API_KEY is required}
-      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is required}
-      LIVEKIT_WS_URL: ${LIVEKIT_WS_URL:-ws://127.0.0.1:7880}
-      RES_OPTIONS: ${RES_OPTIONS:-}
+    env_file:
+      - path: .env
+        format: raw
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:
@@ -34,7 +23,7 @@ services:
     environment:
       POSTGRES_DB: lume
       POSTGRES_USER: lume
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lume}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-lume}
     volumes:
       - database:/var/lib/postgresql
     healthcheck:

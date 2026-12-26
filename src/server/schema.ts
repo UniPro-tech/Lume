@@ -30,9 +30,6 @@ export const user = pgTable("user", {
 	email: text().notNull().unique(),
 	emailVerified: boolean("email_verified").default(false).notNull(),
 	image: text(),
-	// 旧バージョンのデータを保持する。司会の判定には venue.hostId のみを使う。
-	isHost: boolean("is_host").default(false).notNull(),
-	...dates(),
 });
 
 const owner = () =>
