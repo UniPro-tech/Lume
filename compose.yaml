@@ -1,13 +1,14 @@
+# 共通設定。compose.yaml 単体では公開済みイメージを使う。
 services:
   app:
-    build:
-      target: app
-    image: ghcr.io/unipro-tech/lume-app:latest
+    image: ghcr.io/unipro-tech/lume-app:${APP_TAG:-latest}
     init: true
+    restart: unless-stopped
     env_file: .env
     environment:
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
-      DATABASE_URL: ${COMPOSE_DATABASE_URL:-${DATABASE_URL}}
+      PGPASSWORD: ${PGPASSWORD:-lume}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:
@@ -18,12 +19,13 @@ services:
 
   db:
     image: postgres:18-alpine
+    restart: unless-stopped
     ports:
       - "127.0.0.1:15432:5432"
     environment:
       POSTGRES_DB: lume
       POSTGRES_USER: lume
-      POSTGRES_PASSWORD: lume
+      POSTGRES_PASSWORD: ${PGPASSWORD:-lume}
     volumes:
       - database:/var/lib/postgresql
     healthcheck:
@@ -34,12 +36,13 @@ services:
 
   livekit:
     image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET is required}"
       LIVEKIT_CONFIG: |
         port: 7880
         rtc:
-          node_ip: ${LIVEKIT_NODE_IP}
+          node_ip: ${LIVEKIT_NODE_IP:-127.0.0.1}
           use_external_ip: false
           advertise_internal_ip: true
           tcp_port: 7881
@@ -48,8 +51,8 @@ services:
           auto_create: false
     ports:
       - "127.0.0.1:7880:7880"
-      - "127.0.0.1:7881:7881"
-      - "127.0.0.1:7882:7882/udp"
+      - "${LIVEKIT_MEDIA_BIND_IP:-127.0.0.1}:7881:7881"
+      - "${LIVEKIT_MEDIA_BIND_IP:-127.0.0.1}:7882:7882/udp"
 
 volumes:
   database:

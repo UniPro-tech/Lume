@@ -6,7 +6,7 @@ const template = readFileSync(
 	"utf8",
 );
 const env = template.replace(
-	/^(BETTER_AUTH_SECRET|LIVEKIT_API_SECRET)=$/gm,
+	/^(BETTER_AUTH_SECRET|LIVEKIT_API_SECRET|PGPASSWORD)=$/gm,
 	(_, key) => `${key}=${randomBytes(32).toString("hex")}`,
 );
 

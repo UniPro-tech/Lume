@@ -10,7 +10,7 @@
 	"scripts": {
 		"dev": "vite dev --port 5173 --strictPort",
 		"build": "vite build",
-		"start": "vite preview --port 5173 --strictPort",
+		"start": "node scripts/start.mjs",
 		"typecheck": "tsc --noEmit",
 		"lint": "biome check .",
 		"format": "biome check --write .",
@@ -29,13 +29,17 @@
 		"@tanstack/react-start": "^1.170.1",
 		"@twemoji/svg": "^15.0.0",
 		"better-auth": "^1.7.31",
+		"drizzle-kit": "^0.31.11",
 		"drizzle-orm": "^0.45.4",
+		"jose": "^6.3.1",
 		"livekit-client": "^2.26.3",
 		"livekit-server-sdk": "^2.21.0",
 		"lucide-react": "^1.96.0",
 		"pg": "^8.23.1",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
+		"srvx": "^1.0.11",
+		"tsx": "^4.23.16",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
@@ -48,10 +52,7 @@
 		"@types/react-dom": "^19.3.0",
 		"@vitejs/plugin-react": "^6.4.0",
 		"@vitest/coverage-v8": "5.1.2",
-		"drizzle-kit": "^0.31.11",
-		"jose": "^6.3.1",
 		"tailwindcss": "^4.3.5",
-		"tsx": "^4.23.16",
 		"typescript": "^6.0.3",
 		"vite": "^8.4.5",
 		"vitest": "^5.1.2"

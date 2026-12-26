@@ -5,6 +5,7 @@ import {
 	ServerError,
 	TrackSource,
 } from "livekit-server-sdk";
+import { HOST_ATTRIBUTE } from "../model";
 
 // 同じ Room の視聴者にも見えるため、会員 ID と表示名は LiveKit に渡さない。
 export function participantIdentity(eventId: string, userId: string) {
@@ -70,6 +71,8 @@ export const media = {
 		return allowAbsent(
 			rooms().updateParticipant(eventId, participantIdentity(eventId, userId), {
 				permission: permissions(host, presenting),
+				// 視聴者にはこの Room での役割だけを伝える。権限判定は常に DB 側で行う。
+				attributes: { [HOST_ATTRIBUTE]: host ? "true" : "" },
 			}),
 			optional,
 		);

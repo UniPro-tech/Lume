@@ -1,5 +1,7 @@
 allowBuilds:
   esbuild: true
+  "@tanstack/react-router": false
+  "@tanstack/react-start": false
 permissions:
   "@tanstack/react-router":
     skills: [migrate-from-react-router, react-router, router-query]

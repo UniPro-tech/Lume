@@ -23,14 +23,13 @@ const dates = () => ({
 		.$onUpdate(() => new Date()),
 });
 
-// Better Auth の管理テーブル。司会フラグは認証 API から書き込めない。
+// Better Auth の管理テーブル。
 export const user = pgTable("user", {
 	id: text().primaryKey(),
 	name: text().notNull(),
 	email: text().notNull().unique(),
 	emailVerified: boolean("email_verified").default(false).notNull(),
 	image: text(),
-	isHost: boolean("is_host").default(false).notNull(),
 	...dates(),
 });
 
@@ -90,14 +89,38 @@ export const verification = pgTable(
 export const venue = pgTable(
 	"venue",
 	{
-		id: integer().primaryKey().default(1),
-		eventId: uuid("event_id").notNull().defaultRandom(),
+		// 既存の1行目は予定がないときの会場。予約した大会には個別の行を割り当てる。
+		id: integer().primaryKey().generatedAlwaysAsIdentity({ startWith: 2 }),
+		eventId: uuid("event_id").notNull().defaultRandom().unique(),
 		eventName: text("event_name").notNull().default(DEFAULT_EVENT_NAME),
+		hostId: text("host_id").references(() => user.id),
+		startsAt: time("starts_at"),
+		endsAt: time("ends_at"),
+		closed: boolean().default(false).notNull(),
 		live: boolean().default(false).notNull(),
 		lastTalkId: uuid("last_talk_id"),
 	},
-	(t) => [check("single_venue", sql`${t.id} = 1`)],
+	(t) => [
+		// 時間帯の重複はマイグレーションの EXCLUDE 制約で防ぐ。
+		check(
+			"valid_schedule",
+			sql`(${t.id} = 1 AND ${t.hostId} IS NULL AND ${t.startsAt} IS NULL AND ${t.endsAt} IS NULL AND NOT ${t.closed})
+       OR (${t.id} <> 1 AND ${t.hostId} IS NOT NULL AND ${t.startsAt} IS NOT NULL AND ${t.endsAt} IS NOT NULL
+           AND ${t.startsAt} < ${t.endsAt} AND NOT (${t.closed} AND ${t.live}))`,
+		),
+		check(
+			"live_requires_schedule",
+			sql`NOT ${t.live} OR ${t.hostId} IS NOT NULL`,
+		),
+		uniqueIndex("one_live_event").on(t.live).where(sql`${t.live}`),
+		index("event_start").on(t.startsAt),
+	],
 );
+
+const event = () =>
+	uuid("event_id")
+		.notNull()
+		.references(() => venue.eventId, { onDelete: "cascade" });
 
 export const talkStatus = pgEnum("talk_status", [
 	"waiting",
@@ -109,6 +132,7 @@ export const talks = pgTable(
 	"talk",
 	{
 		id: uuid().defaultRandom().primaryKey(),
+		eventId: event(),
 		userId: owner(),
 		title: text().notNull(),
 		description: text().notNull().default(""),
@@ -119,13 +143,15 @@ export const talks = pgTable(
 	(t) => [
 		// 指名済み・発表中の枠を合わせて一つに制限する。
 		uniqueIndex("one_on_stage")
-			.on(sql`(1)`)
+			.on(t.eventId)
 			.where(sql`${t.status} in ('called', 'presenting')`),
+		index("event_talks").on(t.eventId, t.position),
 	],
 );
 
 export const comments = pgTable("comment", {
 	id: serial().primaryKey(),
+	eventId: event(),
 	userId: owner(),
 	author: text().notNull(),
 	isHost: boolean("is_host").notNull(),

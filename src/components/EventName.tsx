@@ -1,6 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Field } from "@base-ui/react/field";
-import { Pencil } from "lucide-react";
+import { CalendarDays, Pencil, UserRound } from "lucide-react";
+import { formatPeriod } from "../calendar";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { useEventTitle, useHall } from "../hooks/useVenue";
 import { EVENT_NAME_LIMIT, eventName } from "../model";
@@ -11,11 +12,25 @@ export function EventName() {
 	useEventTitle(state.eventName);
 
 	return (
-		<div className="flex min-w-0 flex-[1_1_13rem] items-center gap-1.5">
-			<h1 className="text-[clamp(1.3rem,3vw,1.7rem)] wrap-anywhere">
-				{state.eventName}
-			</h1>
-			{state.me.isHost && <RenameDialog disabled={actions.busy} />}
+		<div className="min-w-0 flex-[1_1_13rem]">
+			<div className="flex items-center gap-1.5">
+				<h1 className="text-[clamp(1.3rem,3vw,1.7rem)] wrap-anywhere">
+					{state.eventName}
+				</h1>
+				{state.me.isHost && <RenameDialog disabled={actions.busy} />}
+			</div>
+			{state.schedule && (
+				<div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+					<span className="flex items-center gap-1.5">
+						<CalendarDays size={15} />
+						{formatPeriod(state.schedule.startsAt, state.schedule.endsAt)} JST
+					</span>
+					<span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
+						<UserRound size={15} className="shrink-0" /> 司会　
+						{state.schedule.hostName}
+					</span>
+				</div>
+			)}
 		</div>
 	);
 }

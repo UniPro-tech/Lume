@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const DEFAULT_EVENT_NAME = "UniProject LT大会";
+export const HOST_ATTRIBUTE = "lume.host";
 export const EVENT_NAME_LIMIT = 80;
 export const TITLE_LIMIT = 120;
 export const DESCRIPTION_LIMIT = 2000;
@@ -52,6 +53,33 @@ export const talkFields = z.strictObject({
 export type TalkFields = z.infer<typeof talkFields>;
 
 const id = z.uuid();
+const dateTime = z.iso
+	.datetime({
+		local: true,
+		precision: -1,
+		error: "日時を分単位で入力してください",
+	})
+	.length(16, "日本時間で入力してください");
+
+export const scheduleFields = z
+	.strictObject({ name: eventName, startsAt: dateTime, endsAt: dateTime })
+	.refine(
+		({ startsAt, endsAt }) => startsAt < endsAt,
+		"終了日時は開始日時より後にしてください",
+	);
+
+export const calendarInput = z.strictObject({ from: z.iso.date() });
+export const scheduleCommand = z.discriminatedUnion("type", [
+	z.strictObject({ type: z.literal("create"), fields: scheduleFields }),
+	z.strictObject({
+		type: z.literal("update"),
+		eventId: id,
+		fields: scheduleFields,
+	}),
+	z.strictObject({ type: z.literal("delete"), eventId: id }),
+]);
+export type ScheduleCommand = z.infer<typeof scheduleCommand>;
+
 export const operation = z.discriminatedUnion("type", [
 	z.strictObject({ type: z.literal("rename"), name: eventName }),
 	z.strictObject({ type: z.literal("open") }),

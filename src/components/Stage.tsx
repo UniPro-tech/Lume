@@ -17,7 +17,7 @@ import { useDevices } from "../hooks/useDevices";
 import { reactions, useReactions } from "../hooks/useReactions";
 import { useRoom } from "../hooks/useRoom";
 import type { Actions } from "../hooks/useVenue";
-import { Audio, ReactionBursts, Video } from "./Media";
+import { Audio, HostAnnouncement, ReactionBursts, Video } from "./Media";
 import { MicrophoneSelect } from "./MicrophoneSelect";
 
 function ReactionBar({ onSend }: { onSend: (index: number) => void }) {
@@ -121,6 +121,8 @@ export function Stage({
 	const mic = device.privateMic ?? device.liveMic;
 	const preparing = mine?.status === "called";
 	const disabled = joining || actions.busy || device.busy;
+	const hostMicOn = stream.hostMicOn || (me.isHost && !!device.liveMic);
+	const voiceOnly = !active && hostMicOn;
 
 	if (compact && !connected && !reconnecting && !joining) return null;
 	return (
@@ -138,8 +140,21 @@ export function Stage({
 								? "再接続中…"
 								: "接続中…"}
 					</strong>
+					<span className="max-w-full truncate text-muted">
+						{state.eventName}
+					</span>
 					{device.liveMic && (
 						<span className="tag bg-live-soft text-live">マイク配信中</span>
+					)}
+					{connected && me.isHost && device.liveMic && (
+						<Button
+							className="btn-danger"
+							disabled={device.busy}
+							onClick={device.toggleHostMic}
+						>
+							<MicOff size={16} />
+							司会マイクをオフ
+						</Button>
 					)}
 					{device.liveScreen && (
 						<span className="tag bg-live-soft text-live">画面共有中</span>
@@ -178,6 +193,11 @@ export function Stage({
 							<div className="grid justify-items-center gap-3 text-center">
 								<Radio size={38} />
 								<h2>LT大会を開催中です</h2>
+								{me.isHost && (
+									<p className="px-3 text-sm text-white/80">
+										参加後に司会マイクで挨拶できます。
+									</p>
+								)}
 								<Button
 									className="btn-primary"
 									disabled={joining}
@@ -188,6 +208,13 @@ export function Stage({
 							</div>
 						) : video ? (
 							<Video track={video} />
+						) : voiceOnly ? (
+							<HostAnnouncement name={state.schedule?.hostName} />
+						) : active && (stream.audio.length > 0 || device.liveMic) ? (
+							<div className="grid justify-items-center gap-3">
+								<Mic size={40} />
+								<p className="text-white/80">音声配信中</p>
+							</div>
 						) : (
 							<div className="grid justify-items-center gap-3 text-center">
 								<Monitor size={40} />
@@ -222,7 +249,9 @@ export function Stage({
 										<h2>{current.title}</h2>
 									</>
 								) : (
-									<h2>LT大会</h2>
+									<h2>
+										{me.isHost && connected ? "司会マイク" : state.eventName}
+									</h2>
 								)}
 							</div>
 							{connected && (
@@ -236,6 +265,11 @@ export function Stage({
 						</div>
 						{connected && (mine || me.isHost) && (
 							<div className="grid grid-cols-1 gap-3.5 border-t border-line pt-4">
+								{me.isHost && !current && !device.liveMic && (
+									<p className="text-sm">
+										画面共有なしで開会・閉会の挨拶ができます。マイクをオンにすると、視聴者に音声が届きます。
+									</p>
+								)}
 								{preparing && (
 									<p>
 										指名されました。画面とマイクを確認してください。プレビューは発表開始と同時に配信されます。
@@ -272,13 +306,17 @@ export function Stage({
 									)}
 									{me.isHost && (!mine || preparing) && (
 										<Button
-											className={device.liveMic ? "btn-danger" : ""}
+											className={device.liveMic ? "btn-danger" : "btn-primary"}
 											disabled={
 												disabled || !device.canSpeak || !!device.privateMic
 											}
 											onClick={device.toggleHostMic}
 										>
-											<Mic size={17} />
+											{device.liveMic ? (
+												<MicOff size={17} />
+											) : (
+												<Mic size={17} />
+											)}
 											{device.liveMic ? "司会マイクをオフ" : "司会マイクをオン"}
 										</Button>
 									)}
