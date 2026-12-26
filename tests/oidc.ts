@@ -117,7 +117,7 @@ export async function startProvider(app: string) {
 			return json({
 				sub,
 				name: sub,
-				preferred_username: sub,
+				preferred_username: sub === "guest" ? "visitor" : sub,
 				email: `${sub}@example.org`,
 				email_verified: true,
 			});

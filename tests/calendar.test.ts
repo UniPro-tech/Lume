@@ -23,7 +23,7 @@ describe("大会カレンダー", () => {
 		expect(dayKey(new Date(midnight.getTime() - 1))).toBe("2028-02-29");
 	});
 
-	it("実在する日時を分単位で入力し、司会者は指定できない", () => {
+	it("実在する日時を分単位で入力する", () => {
 		const fields = {
 			name: " 冬のLT ",
 			startsAt: "2028-02-29T23:00",
@@ -39,6 +39,27 @@ describe("大会カレンダー", () => {
 			"Invalid",
 		]) {
 			expect(scheduleFields.safeParse({ ...fields, endsAt }).success).toBe(
+				false,
+			);
+		}
+	});
+
+	it("主催者には @ 付き・なしのユーザー名を使い、内部 ID の指定は拒否する", () => {
+		const fields = {
+			name: "冬のLT",
+			startsAt: "2028-02-29T23:00",
+			endsAt: "2028-03-01T00:00",
+		};
+		for (const hostUser of [" @lt-speaker ", "lt-speaker"]) {
+			expect(scheduleFields.parse({ ...fields, hostUser }).hostUser).toBe(
+				"lt-speaker",
+			);
+		}
+		expect(scheduleFields.parse({ ...fields, hostUser: "　" }).hostUser).toBe(
+			"",
+		);
+		for (const hostUser of ["@", "@@name", "a b", "a@example.org", "a\0b"]) {
+			expect(scheduleFields.safeParse({ ...fields, hostUser }).success).toBe(
 				false,
 			);
 		}

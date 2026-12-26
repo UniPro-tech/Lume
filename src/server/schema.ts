@@ -27,6 +27,7 @@ const dates = () => ({
 export const user = pgTable("user", {
 	id: text().primaryKey(),
 	name: text().notNull(),
+	username: text(),
 	email: text().notNull().unique(),
 	emailVerified: boolean("email_verified").default(false).notNull(),
 	image: text(),
