@@ -1,5 +1,12 @@
 # Lume — LIGHT up every TALK.
 
+[![GitHub release](https://img.shields.io/github/release/UniPro-tech/UniQUE.svg)](https://GitHub.com/UniPro-tech/Lume/releases/)
+[![CodeQL](https://github.com/UniPro-tech/Lume/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/UniPro-tech/Lume/actions/workflows/github-code-scanning/codeql)
+[![Docker Build and Push](https://github.com/UniPro-tech/Lume/actions/workflows/docker-build.yml/badge.svg)](https://github.com/UniPro-tech/Lume/actions/workflows/docker-build.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/UniPro-tech/Lume/badge)](https://scorecard.dev/viewer/?uri=github.com/UniPro-tech/Lume)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/18739/baseline)](https://www.bestpractices.dev/projects/18739)
+
 **Lume(`/lumɛ/`)** はデジタル創作サークルUniProjectのLT大会のために作られた多機能ライブ配信アプリケーションです。
 
 さまざまなギミックとDiscordのNitro加入に関係しない高画質のライブ配信であなたのLTを照らします。
