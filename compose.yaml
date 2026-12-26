@@ -4,9 +4,11 @@ services:
     image: ghcr.io/unipro-tech/lume-app:${APP_TAG:-latest}
     init: true
     restart: unless-stopped
-    env_file:
-      - path: .env
-        format: raw
+    env_file: .env
+    environment:
+      PGPASSWORD: ${PGPASSWORD:-lume}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:

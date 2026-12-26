@@ -30,6 +30,7 @@ export const user = pgTable("user", {
 	email: text().notNull().unique(),
 	emailVerified: boolean("email_verified").default(false).notNull(),
 	image: text(),
+	...dates(),
 });
 
 const owner = () =>

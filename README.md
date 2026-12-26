@@ -70,13 +70,6 @@ umask 077
 docker compose exec -T db pg_dump -U lume -Fc lume > ../lume-before-calendar.dump
 ```
 
-バックアップの成功を確認してから更新してください。旧会場の開会前の登壇登録は、更新後に司会がカレンダーで大会を予約し、運用者が `pnpm host list` で移行先の `eventId` を確認してから引き継ぎます。待機中の登録だけが、指定した大会の登壇リストの末尾に元の順で移ります。
-
-```sh
-docker compose exec app pnpm host list
-docker compose exec app pnpm host import-talks 大会ID --confirm
-```
-
 旧版は大会ごとの登壇・コメントを扱えません。戻す場合はアプリを止め、更新後の DB も別途保全し、更新前のバックアップを空の別 DB に復元します。旧版の接続先を復元先に変更してから起動してください。更新後の登録は復元先には含まれないため、必要な内容を確認して再登録します。
 
 ```sh

@@ -40,7 +40,7 @@ RUN --mount=type=cache,target=/pnpm/store,uid=1000,gid=1000 \
 COPY --from=build /app/dist/ dist/
 COPY drizzle/ drizzle/
 COPY drizzle.config.ts ./
-COPY scripts/start.mjs scripts/host.ts scripts/
+COPY scripts/start.mjs scripts/
 COPY src/server/ src/server/
 COPY src/model.ts src/calendar.ts src/
 CMD ["sh", "-c", "pnpm db:migrate && exec node scripts/start.mjs"]
