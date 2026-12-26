@@ -31,12 +31,6 @@
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit と app が共有する API キーと秘密値。`LIVEKIT_API_SECRET` については 32byte 以上のランダム値 |
 | `LIVEKIT_NODE_IP`                       | WebRTC の ICE 候補として通知するホストの IP であり利用者から見た LiveKit サーバーのIPアドレス       |
 
-### Quick Start: Use with Docker
-
-カレンダー導入前の版から更新する場合は、先に[更新前のバックアップ](#カレンダー導入前の版から更新する場合)を行ってください。
-
-手元の変更を反映するには `make dev` を実行し、[http://localhost:5173](http://localhost:5173) を開きます。`.env` がなければ自動生成します。ログインには UniQUE の設定が必要です。
-
 #### 初期設定
 
 1. `.env` の初期値を生成する
@@ -59,23 +53,6 @@
 | 本番へ公開済みイメージを反映 | `make prod-pull` | `docker compose up --pull always --wait`                |
 
 `make dev` と `make prod` はどちらもアプリと NodeCG を手元のコードからビルドします。開発では Vite、本番ではビルド済みの `dist/` を使います。停止は `docker compose down` で行えます。
-
-#### カレンダー導入前の版から更新する場合
-
-開催中の大会を旧版で終了し、更新前にアプリを止めて DB をバックアップします。Compose 付属の DB では次のように保存できます。バックアップには認証情報も含まれるので、安全な場所で管理してください。
-
-```sh
-docker compose stop app
-umask 077
-docker compose exec -T db pg_dump -U lume -Fc lume > ../lume-before-calendar.dump
-```
-
-旧版は大会ごとの登壇・コメントを扱えません。戻す場合はアプリを止め、更新後の DB も別途保全し、更新前のバックアップを空の別 DB に復元します。旧版の接続先を復元先に変更してから起動してください。更新後の登録は復元先には含まれないため、必要な内容を確認して再登録します。
-
-```sh
-docker compose exec -T db createdb -U lume lume_rollback
-docker compose exec -T db pg_restore -U lume --exit-on-error -d lume_rollback < ../lume-before-calendar.dump
-```
 
 ## How to use
 
