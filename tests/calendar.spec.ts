@@ -98,7 +98,74 @@ test("大会の切り替えでエラーを消し、未開催の大会は登録�
 	await expect(page.getByRole("listitem")).toContainText("残す登壇");
 });
 
-test("カレンダーから大会を設定し、作成者がその大会だけを進行する", async ({
+test("作成時に主催者を指定し、編集から別の人に引き継げる", async ({
+	browser,
+	page,
+	database,
+}) => {
+	const guest = await browser.newPage({
+		viewport: { width: 390, height: 844 },
+	});
+	try {
+		await login(page, "host", "/calendar");
+		await login(guest, "guest");
+		// ユーザー名の保存を始める前からの利用者を再現する。
+		await button(guest, "ログアウト").click();
+		await expect(guest).toHaveURL("/login");
+		await database.pool.query(
+			`update "user" set username = null where name = 'guest'`,
+		);
+
+		await button(page, "大会を設定").click();
+		await page.getByLabel("大会名", { exact: true }).fill("引き継ぎ大会");
+		const host = page.getByRole("combobox", { name: "主催者" });
+		await host.fill("@visitor");
+		await expect(page.getByText("該当するユーザーがいません。")).toBeVisible();
+		await host.press("Escape");
+		await button(page, "設定する").click();
+		await expect(page.getByRole("alert")).toContainText(
+			"主催者が見つかりません",
+		);
+
+		await login(guest, "guest", "/calendar");
+		await button(page, "主催者の指定を解除").click();
+		await expect(host).toHaveValue("");
+		await host.fill("gue");
+		await page.getByRole("option", { name: /guest.*@visitor/ }).click();
+		await expect(host).toHaveValue("@visitor");
+		await expect(page.getByRole("alert")).toHaveCount(0);
+		await button(page, "設定する").click();
+		await expect(page.getByRole("article")).toContainText("guest");
+		await expect(button(page, "編集")).toHaveCount(0);
+		await expect(button(page, "取り消し")).toHaveCount(0);
+		await guest.reload();
+		await button(guest, "編集").click();
+		const nextHost = guest.getByRole("combobox", { name: "主催者" });
+		await expect(nextHost).toHaveValue("");
+		await button(guest, "主催者の候補を表示").click();
+		await expect(guest.getByRole("option")).toHaveCount(2);
+		await expect(guest.getByRole("listbox")).toBeInViewport({ ratio: 1 });
+		await nextHost.fill("@ho");
+		await expect(guest.getByRole("option")).toHaveCount(1);
+		await nextHost.press("ArrowDown");
+		await nextHost.press("Enter");
+		await expect(nextHost).toHaveValue("@host");
+		await button(guest, "保存する").click();
+		await expect(guest.getByRole("article")).toContainText("host");
+		await expect(button(guest, "編集")).toHaveCount(0);
+		await link(guest, "会場を開く").click();
+		await expect(button(guest, "登壇登録")).toBeVisible();
+		await expect(button(guest, "大会を開始")).toHaveCount(0);
+		await page.reload();
+		await expect(button(page, "取り消し")).toBeVisible();
+		await link(page, "会場を開く").click();
+		await expect(button(page, "大会を開始")).toBeVisible();
+	} finally {
+		await guest.close();
+	}
+});
+
+test("主催者を指定しない場合は作成者がその大会だけを進行する", async ({
 	browser,
 	database,
 }) => {

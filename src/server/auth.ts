@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { username } from "../model";
 import { db } from "./db";
 import { account, session, user, verification } from "./schema";
 
@@ -18,6 +19,9 @@ export const auth = betterAuth({
 		provider: "pg",
 		schema: { user, session, account, verification },
 	}),
+	user: {
+		additionalFields: { username: { type: "string", required: false } },
+	},
 	account: { accountLinking: { enabled: false }, encryptOAuthTokens: true },
 	plugins: [
 		genericOAuth({
@@ -36,10 +40,13 @@ export const auth = betterAuth({
 								requireIdTokenVerification: true,
 								pkce: true,
 								scopes: ["openid", "profile", "email"],
+								overrideUserInfo: true,
 								mapProfileToUser: (profile) => ({
 									name:
 										profile.name ||
 										String(profile.preferred_username ?? profile.sub),
+									username:
+										username.safeParse(profile.preferred_username).data || null,
 								}),
 							},
 						]

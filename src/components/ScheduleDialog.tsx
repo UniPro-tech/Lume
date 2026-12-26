@@ -8,6 +8,7 @@ import { dayKey, formatPeriod, fromJapanTime, japanTime } from "../calendar";
 import { useScheduleChange } from "../hooks/useCalendar";
 import { EVENT_NAME_LIMIT, scheduleFields } from "../model";
 import { DialogActions, DialogContent } from "./Dialogs";
+import { HostAutocomplete } from "./HostAutocomplete";
 
 type ScheduleProps = {
 	day: string;
@@ -97,12 +98,14 @@ function ScheduleForm({
 		setStart(value);
 	}
 
+	function clearError() {
+		setMessage("");
+		if (change.error) change.reset();
+	}
+
 	return (
 		<form
-			onChange={() => {
-				setMessage("");
-				if (change.error) change.reset();
-			}}
+			onChange={clearError}
 			onSubmit={(e) => {
 				e.preventDefault();
 				if (change.isPending || conflict) return;
@@ -154,11 +157,7 @@ function ScheduleForm({
 						onValueChange={setEnd}
 					/>
 				</Field.Root>
-				<p className="rounded-lg bg-subtle px-3 py-2 text-sm">
-					日時は日本時間（JST）です。
-					{!event && "あなたがこの大会の司会になります。"}
-					開始日時になったら、会場で「大会を開始」を押してください。
-				</p>
+				<HostAutocomplete current={event?.hostName} onChange={clearError} />
 				{conflict ? (
 					<p role="alert">
 						「{conflict.eventName}」（
