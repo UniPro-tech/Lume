@@ -1,6 +1,5 @@
 import {
 	afterAll,
-	assert,
 	beforeAll,
 	beforeEach,
 	describe,
@@ -21,7 +20,6 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
 	let db: Awaited<ReturnType<typeof temporaryDatabase>>;
 	let api: typeof import("../src/server/venue");
 	let calendar: typeof import("../src/server/calendar");
-	let maintenance: typeof import("../src/server/maintenance");
 	let eventId: string;
 	const run = (userId: string, operation: Operation) =>
 		api.execute(userId, { eventId, operation });
@@ -44,7 +42,6 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
 		vi.stubEnv("DATABASE_URL", db.url);
 		api = await import("../src/server/venue");
 		calendar = await import("../src/server/calendar");
-		maintenance = await import("../src/server/maintenance");
 		await db.pool.query(`insert into "user" (id, name, email, is_host) values
       ('host','司会者','host@example.org',true),
       ('a','登壇者','speaker@example.org',false),
@@ -231,36 +228,22 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
 			expect((await api.readVenue("a")).me.isHost).toBe(true);
 		});
 
-		it("旧会場の登壇登録を運用者が指定した開催前の大会に一度だけ引き継ぐ", async () => {
+		it("旧会場の登壇登録は新しい大会に表示されず、閉会しても残る", async () => {
 			const legacy = await state();
 			await db.pool.query(
-				`insert into talk (event_id, user_id, title, position, status) values
-           ($1, 'a', '旧登録2', 2, 'waiting'), ($1, 'b', '旧登録1', 1, 'waiting'),
-           ($1, 'b', '発表済み', 3, 'done')`,
+				`insert into talk (event_id, user_id, title, position)
+           values ($1, 'a', '旧登録', 1)`,
 				[legacy.eventId],
 			);
 			expect((await state()).talks).toEqual([]);
 			await scheduleNow();
-			const liveId = eventId;
+			await register("a", "今回の発表");
 			await run("host", { type: "open" });
-			await expect(maintenance.importLegacyTalks(liveId)).rejects.toThrow(
-				"開催前",
-			);
-			await reserve("a");
-			const target = (await list()).find(
-				(event) => event.eventId !== liveId && !event.live,
-			);
-			assert.isDefined(target);
-			eventId = target.eventId;
-			await register("a", "登録済み");
-			expect(await maintenance.importLegacyTalks(eventId)).toBe(2);
-			expect(await maintenance.importLegacyTalks(eventId)).toBe(0);
-			expect((await api.readEvent("b", eventId))?.talks).toMatchObject([
-				{ title: "登録済み" },
-				{ title: "旧登録1", mine: true },
-				{ title: "旧登録2", mine: false },
-			]);
-			expect((await api.readEvent("b", liveId))?.talks).toEqual([]);
+			expect((await state()).talks).toMatchObject([{ title: "今回の発表" }]);
+			await run("host", { type: "close" });
+			expect(
+				(await db.pool.query("select event_id, title from talk")).rows,
+			).toEqual([{ event_id: legacy.eventId, title: "旧登録" }]);
 		});
 
 		it("作成者だけが編集・取り消しでき、その大会の登壇登録だけを削除する", async () => {
@@ -390,7 +373,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
 			await expect(run("a", { type: "close" })).rejects.toThrow("権限");
 		});
 
-		it("司会不在でも運用者が開催中の大会だけを閉会して次の配信に移れる", async () => {
+		it("終了予定時刻を過ぎても、開催中の大会の司会が閉会するまで次の大会を開けない", async () => {
 			await scheduleNow();
 			await register("b", "本日の発表");
 			await run("host", { type: "open" });
@@ -405,18 +388,14 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
 				"update venue set starts_at = now() - interval '1 minute' where event_id = $1",
 				[upcoming.eventId],
 			);
-			const open = () =>
-				api.execute("a", {
-					eventId: upcoming.eventId,
-					operation: { type: "open" },
-				});
-			await expect(open()).rejects.toThrow("別の大会");
+			const runNext = (operation: Operation) =>
+				api.execute("a", { eventId: upcoming.eventId, operation });
+			await expect(runNext({ type: "open" })).rejects.toThrow("別の大会");
 			expect(media.open).toHaveBeenCalledTimes(1);
-			await expect(
-				maintenance.emergencyClose(upcoming.eventId),
-			).rejects.toThrow("開催中");
+			await expect(runNext({ type: "close" })).rejects.toThrow();
+			await expect(run("a", { type: "close" })).rejects.toThrow("権限");
 			expect(media.close).not.toHaveBeenCalled();
-			await maintenance.emergencyClose(eventId);
+			await run("host", { type: "close" });
 			expect(media.close).toHaveBeenCalledExactlyOnceWith(eventId);
 			expect((await db.pool.query("select * from talk")).rowCount).toBe(0);
 			expect((await db.pool.query("select * from comment")).rowCount).toBe(0);
@@ -430,9 +409,13 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
 			await expect(
 				calendar.changeSchedule("host", { type: "delete", eventId }),
 			).rejects.toThrow();
-			await open();
-			await expect(maintenance.emergencyClose(eventId)).rejects.toThrow();
-			expect((await state()).eventId).toBe(upcoming.eventId);
+			await runNext({ type: "open" });
+			await expect(run("host", { type: "close" })).rejects.toThrow();
+			expect(media.close).toHaveBeenCalledTimes(1);
+			expect(await state()).toMatchObject({
+				eventId: upcoming.eventId,
+				live: true,
+			});
 		});
 	});
 
