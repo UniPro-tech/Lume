@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/UniPro-tech/Lume/compare/v0.1.0...v0.2.0) (2026-12-26)
+
+
+### Features
+
+* implement calendar functionality with scheduling and timezone h… ([#21](https://github.com/UniPro-tech/Lume/issues/21)) ([c6620ff](https://github.com/UniPro-tech/Lume/commit/c6620fff9c541c694a261a740838a2c92ebe8e99))
+
 ## [0.1.0](https://github.com/UniPro-tech/Lume/compare/v0.0.1...v0.1.0) (2026-12-25)
 
 
