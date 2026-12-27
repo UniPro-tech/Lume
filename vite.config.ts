@@ -5,13 +5,13 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-	plugins: [tailwindcss(), tanstackStart(), react()],
-	resolve: {
-		alias: {
-			"@": path.resolve(__dirname, "./src"),
-		},
-	},
-	server: {
-		watch: { usePolling: true, interval: 400 },
-	},
+  plugins: [tailwindcss(), tanstackStart(), react()],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
+  server: {
+    watch: { usePolling: true, interval: 400 },
+  },
 });
