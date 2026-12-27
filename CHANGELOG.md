@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/UniPro-tech/Lume/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* DanmakuコンポーネントをStageに追加 ([a45835a](https://github.com/UniPro-tech/Lume/commit/a45835ad7e7fe5898429b6064236a0dd33467544))
+* 大会の権限移譲 ([#32](https://github.com/UniPro-tech/Lume/issues/32)) ([a69d440](https://github.com/UniPro-tech/Lume/commit/a69d4406938487844759512f12a28733818055d2)), closes [#30](https://github.com/UniPro-tech/Lume/issues/30)
+
+
+### Bug Fixes
+
+* **stage:** 誤って削除されていたdanmakuコンポーネントをstageに追加 ([#37](https://github.com/UniPro-tech/Lume/issues/37)) ([a45835a](https://github.com/UniPro-tech/Lume/commit/a45835ad7e7fe5898429b6064236a0dd33467544))
+
 ## [0.2.0](https://github.com/UniPro-tech/Lume/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 
