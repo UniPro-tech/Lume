@@ -1,9 +1,31 @@
-import { and, DrizzleQueryError, eq, gt, lt, sql } from "drizzle-orm";
+import {
+	and,
+	DrizzleQueryError,
+	eq,
+	gt,
+	isNotNull,
+	lt,
+	sql,
+} from "drizzle-orm";
 import { fromJapanTime, shiftDay } from "../calendar";
 import type { ScheduleCommand } from "../model";
 import { db } from "./db";
 import { user, venue } from "./schema";
 import { lockSchedule, requireCondition, VenueError } from "./venue";
+
+export function readHostCandidates() {
+	// 表示名が同じでも選べるよう、ユーザー名で一人に特定できる候補だけを返す。
+	return db
+		.select({
+			username: sql<string>`${user.username}`,
+			name: sql<string>`min(${user.name})`,
+		})
+		.from(user)
+		.where(isNotNull(user.username))
+		.groupBy(user.username)
+		.having(sql`count(*) = 1`)
+		.orderBy(user.username);
+}
 
 export async function readCalendar(userId: string, from: string) {
 	const start = fromJapanTime(`${from}T00:00`);
@@ -45,7 +67,7 @@ export async function changeSchedule(userId: string, command: ScheduleCommand) {
 				if (state.endsAt && state.endsAt > new Date())
 					previousStart = state.startsAt;
 			}
-			const { name, startsAt, endsAt } = command.fields;
+			const { name, startsAt, endsAt, hostUser } = command.fields;
 			const start = fromJapanTime(startsAt);
 			const end = fromJapanTime(endsAt);
 			requireCondition(start < end, "終了日時は開始日時より後にしてください");
@@ -56,9 +78,26 @@ export async function changeSchedule(userId: string, command: ScheduleCommand) {
 				"開始日時が過ぎています",
 			);
 			requireCondition(end.getTime() > now, "終了日時が過ぎています");
-			const values = { eventName: name, startsAt: start, endsAt: end };
+			let hostId = userId;
+			if (hostUser) {
+				const matches = await tx
+					.select({ id: user.id })
+					.from(user)
+					.where(eq(user.username, hostUser))
+					.limit(2);
+				requireCondition(
+					matches.length > 0,
+					"主催者が見つかりません。ユーザー名を確認し、相手に Lume への再ログインをお願いしてください",
+				);
+				requireCondition(
+					matches.length === 1,
+					"同じユーザー名の人が複数いるため、主催者を特定できません",
+				);
+				hostId = matches[0].id;
+			}
+			const values = { eventName: name, startsAt: start, endsAt: end, hostId };
 			if (command.type === "create") {
-				await tx.insert(venue).values({ ...values, hostId: userId });
+				await tx.insert(venue).values(values);
 			} else {
 				await tx
 					.update(venue)

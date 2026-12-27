@@ -11,7 +11,11 @@ import {
 	scheduleCommand,
 } from "./model";
 import { auth, configured } from "./server/auth";
-import { changeSchedule, readCalendar } from "./server/calendar";
+import {
+	changeSchedule,
+	readCalendar,
+	readHostCandidates,
+} from "./server/calendar";
 import {
 	execute,
 	join,
@@ -69,6 +73,11 @@ export const getCalendar = api({ method: "GET" })
 	.validator(calendarInput)
 	.handler(async ({ data }) => readCalendar(await requireUser(), data.from));
 
+export const getHostCandidates = api({ method: "GET" }).handler(async () => {
+	await requireUser();
+	return readHostCandidates();
+});
+
 export const getComments = api({ method: "GET" })
 	.validator(commentsInput)
 	.handler(async ({ data }) => {
@@ -115,3 +124,6 @@ export type ViewState = Awaited<ReturnType<typeof getView>>;
 export type Venue = NonNullable<Awaited<ReturnType<typeof getVenue>>["state"]>;
 export type Talk = Venue["talks"][number];
 export type CalendarEvent = Awaited<ReturnType<typeof getCalendar>>[number];
+export type HostCandidate = Awaited<
+	ReturnType<typeof getHostCandidates>
+>[number];

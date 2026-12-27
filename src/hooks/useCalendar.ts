@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCalendar, updateCalendar } from "../api";
+import { getCalendar, getHostCandidates, updateCalendar } from "../api";
 import type { ScheduleCommand } from "../model";
 
 export function useCalendar(from: string) {
@@ -7,6 +7,15 @@ export function useCalendar(from: string) {
 		queryKey: ["calendar", from],
 		queryFn: ({ signal }) => getCalendar({ data: { from }, signal }),
 		refetchInterval: 10_000,
+		gcTime: 0,
+	});
+}
+
+export function useHostCandidates(open: boolean) {
+	return useQuery({
+		queryKey: ["hostCandidates"],
+		queryFn: ({ signal }) => getHostCandidates({ signal }),
+		enabled: open,
 		gcTime: 0,
 	});
 }

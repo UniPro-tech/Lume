@@ -140,7 +140,7 @@ export function readDanmaku(eventId: string) {
 		.orderBy(comments.id);
 }
 
-// 未開催のまま期限が過ぎた大会も、予約者は日程を組み直せる。
+// 未開催のまま期限が過ぎた大会も、主催者は日程を組み直せる。
 export async function lockSchedule(tx: Transaction, eventId: string) {
 	const [state] = await tx
 		.select()

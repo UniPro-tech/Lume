@@ -19,6 +19,11 @@ function singleLine(label: string, limit: number) {
 
 export const eventName = singleLine("大会名", EVENT_NAME_LIMIT);
 export const commentBody = singleLine("コメント", COMMENT_LIMIT);
+export const username = z
+	.string()
+	.trim()
+	.regex(/^(?:@?[^@\s\p{Cc}]+)?$/u, "UniQUE のユーザー名を入力してください")
+	.transform((value) => value.replace(/^@/, ""));
 
 function isWebLink(value: string) {
 	if (value === "") return true;
@@ -62,7 +67,12 @@ const dateTime = z.iso
 	.length(16, "日本時間で入力してください");
 
 export const scheduleFields = z
-	.strictObject({ name: eventName, startsAt: dateTime, endsAt: dateTime })
+	.strictObject({
+		name: eventName,
+		startsAt: dateTime,
+		endsAt: dateTime,
+		hostUser: username.optional(),
+	})
 	.refine(
 		({ startsAt, endsAt }) => startsAt < endsAt,
 		"終了日時は開始日時より後にしてください",

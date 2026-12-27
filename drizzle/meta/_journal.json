@@ -29,6 +29,13 @@
       "when": 1798198277744,
       "tag": "0003_live_requires_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798279329155,
+      "tag": "0004_add_user_username",
+      "breakpoints": true
     }
   ]
 }
