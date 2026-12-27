@@ -16,7 +16,8 @@
       "!!pnpm-lock.yaml",
 			// -- release-please --
       "!!CHANGELOG.md",
-      "!!.release-please-manifest.json"
+      "!!.release-please-manifest.json",
+	  "!!package.json"
     ]
   },
   "formatter": {
