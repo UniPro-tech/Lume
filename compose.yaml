@@ -2,6 +2,9 @@
 services:
   app:
     image: ghcr.io/unipro-tech/lume-app:${APP_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
     init: true
     restart: unless-stopped
     env_file: .env
