@@ -12,6 +12,7 @@ import {
 	Volume2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Danmaku } from "@/components/Danmaku";
 import type { Venue } from "../api";
 import { useDevices } from "../hooks/useDevices";
 import { reactions, useReactions } from "../hooks/useReactions";
@@ -223,6 +224,7 @@ export function Stage({
 								</p>
 							</div>
 						)}
+						{connected && <Danmaku eventId={state.eventId} />}
 						{connected && <ReactionBar onSend={reaction.send} />}
 						{connected && device.privateScreen && (
 							<span className="absolute top-3.5 left-3.5 z-10 rounded-full bg-black/65 px-2.5 py-1 text-xs text-[#ffdf67]">
