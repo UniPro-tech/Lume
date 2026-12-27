@@ -7,3 +7,6 @@ permissions:
     skills: [migrate-from-react-router, react-router, router-query]
   "@tanstack/react-start":
     skills: [migrate-from-nextjs, react-start]
+skills:
+  dirs:
+    - .agents/skills
