@@ -38,7 +38,7 @@
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit と app が共有する API キーと秘密値。`LIVEKIT_API_SECRET` については 32byte 以上のランダム値 |
 | `LIVEKIT_NODE_IP`                       | WebRTC の ICE 候補として通知するホストの IP であり利用者から見た LiveKit サーバーのIPアドレス       |
 
-#### 初期設定
+### Docker Compose
 
 1. `.env` の初期値を生成する
 
@@ -50,24 +50,21 @@
 
    既存の `.env` は自動更新されません。旧設定から移行する場合は、`COMPOSE_DATABASE_URL` の値を `DATABASE_URL` に、`POSTGRES_PASSWORD` の値を `PGPASSWORD` に移し、旧変数を削除してください。
 
-2. OIDCの設定を `.env` に追記する。ローカルでは UniQUE に `http://localhost:5173/api/auth/callback/unique` を登録します。
-3. 以下のコマンドで起動・更新する。同じディレクトリでは開発と本番で `.env`、ポート、DB を共用し、起動時にマイグレーションを実行します。
+2. OIDCの設定を `.env` に追記する。ローカルでは UniQUE に `http://localhost:5173/api/auth/callback/unique` を登録する。
+3. `make prod-pull` (もしくはソースからビルド: `make prod`)
 
-| 用途                         | コマンド         | Docker Compose で直接実行する場合                       |
-| ---------------------------- | ---------------- | ------------------------------------------------------- |
-| 開発                         | `make dev`       | `docker compose -f compose.dev.yaml up --build --wait`  |
-| 本番へ手元のコードを反映     | `make prod`      | `docker compose -f compose.prod.yaml up --build --wait` |
-| 本番へ公開済みイメージを反映 | `make prod-pull` | `docker compose up --pull always --wait`                |
+### (UniPro) Kubernetes
 
-`make dev` と `make prod` はどちらもアプリと NodeCG を手元のコードからビルドします。開発では Vite、本番ではビルド済みの `dist/` を使います。停止は `docker compose down` で行えます。
+UniPro の Kubernetes クラスタへのデプロイは、[UniPro-tech/manifests](https://github.com/unipro-tech/manifests) で管理しています。
 
 ## How to use
 
 デプロイが完了した後の使い方を説明します。
 
-> [!INFO]
+> [!NOTE]
 > WIP
 
+<!--
 ### カレンダーで大会を設定する
 
 1. ログイン後に「カレンダー」(`/calendar`) で日付を選び、「大会を設定」から大会名と開始・終了日時を日本時間で入力します。前の大会が終了する時刻から次の予約を入れられます。
@@ -82,7 +79,7 @@
 
 終了予定時刻までに開会できなかった場合は、主催者が元の日付で「未開催」の大会の「編集」を押すと、登壇登録と順番を残したまま日程を変更できます。
 
-<!--もっとわかりやすく簡潔に書きたい by @yuito-it -->
+もっとわかりやすく簡潔に書きたい by @yuito-it
 
 [トップページ](http://localhost:5173/) からはログイン済みなら会場、未ログインならログイン画面に移動します。各画面の URL は毎回同じです。視聴専用の `/view` はログイン不要です。`/venue`、`/live`、`/calendar` を直接開いた場合は、ログイン後にその画面へ戻ります。
 
@@ -196,7 +193,7 @@ make e2e
 ホストから Vitest の DB テストや `pg` を直接実行する場合は、ホストから接続できる値を `DATABASE_URL` に設定してください。PostgreSQL のパスワードには `.env` の `PGPASSWORD` を使用します。
 
 Playwright は別ポートでアプリとテスト用 OIDC プロバイダーを起動し、ログインした 3 人と未ログインの視聴者、仮想マイク・画面、実際の LiveKit と NodeCG を使います。弾幕の表示をオンにして実行してください。実際の UniQUE アカウントは不要です。ホストに Node.js 24 と pnpm を用意する場合は、ホストから接続可能な DB・LiveKit・NodeCG の環境変数を設定し、`pnpm exec playwright install chromium` 後に `pnpm test:e2e` でも実行できます。
-
+-->
 ## Lisence
 
 このプロジェクトは Apache-2.0 ライセンスのもと公開されています。
