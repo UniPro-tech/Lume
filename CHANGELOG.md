@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1](https://github.com/UniPro-tech/Lume/compare/v0.3.0...v0.3.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* debugのためにログを露出 ([0a310d6](https://github.com/UniPro-tech/Lume/commit/0a310d6d4f880f51b714f0da3eba193979d85b62))
+
+
+### Miscellaneous Chores
+
+* **deps:** update dependency @tanstack/react-query to v5.108.10 ([#40](https://github.com/UniPro-tech/Lume/issues/40)) ([8f80167](https://github.com/UniPro-tech/Lume/commit/8f80167b86181cb25a3510cd28872c1c0935ecc3))
+
 ## [0.3.0](https://github.com/UniPro-tech/Lume/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
