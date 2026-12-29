@@ -12,18 +12,18 @@
     </style>
   </defs>
   <g>
-    <rect class="cls-2" x="78" y="107.89" width="4" height="19"/>
-    <rect class="cls-2" x="52" y="125.23" width="56" height="4" rx="2" ry="2"/>
+    <rect class="cls-2" x="76.09" y="129.76" width="5.67" height="26.92"/>
+    <rect class="cls-2" x="39.26" y="154.33" width="79.33" height="5.67" rx="2" ry="2"/>
     <g>
-      <rect class="cls-2" x="37.5" y="51.44" width="85" height="60" rx="4.54" ry="4.54"/>
+      <rect class="cls-2" x="18.71" y="49.79" width="120.42" height="85" rx="4.54" ry="4.54"/>
       <g>
-        <rect class="cls-1" x="50" y="66.76" width="60" height="4" rx="2" ry="2"/>
-        <rect class="cls-1" x="50" y="79.44" width="52" height="4" rx="2" ry="2"/>
-        <rect class="cls-1" x="50" y="92.12" width="45" height="4" rx="2" ry="2"/>
+        <rect class="cls-1" x="36.42" y="71.49" width="85" height="5.67" rx="2" ry="2"/>
+        <rect class="cls-1" x="36.42" y="89.46" width="73.67" height="5.67" rx="2" ry="2"/>
+        <rect class="cls-1" x="36.42" y="107.42" width="63.75" height="5.67" rx="2" ry="2"/>
       </g>
     </g>
   </g>
-  <rect class="cls-2" x="37.26" y="26.33" width="4" height="22.89" rx="2" ry="2" transform="translate(-14.52 29.03) rotate(-34.66)"/>
-  <rect class="cls-2" x="119.82" y="27.59" width="4" height="22.89" rx="2" ry="2" transform="translate(49.62 -66.56) rotate(37.87)"/>
-  <rect class="cls-2" x="78.89" y="16.29" width="4" height="22.89" rx="2" ry="2" transform="translate(.78 -2.19) rotate(1.56)"/>
+  <rect class="cls-2" x="18.38" y="14.22" width="5.67" height="32.43" rx="2" ry="2" transform="translate(-13.54 17.46) rotate(-34.66)"/>
+  <rect class="cls-2" x="135.34" y="16.01" width="5.67" height="32.43" rx="2" ry="2" transform="translate(48.87 -78.03) rotate(37.87)"/>
+  <rect class="cls-2" x="77.35" y="0" width="5.67" height="32.43" rx="2" ry="2" transform="translate(.47 -2.17) rotate(1.56)"/>
 </svg>

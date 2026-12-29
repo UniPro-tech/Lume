@@ -73,7 +73,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex min-h-[70px] w-[92%] max-w-[1180px] flex-wrap items-center justify-between gap-1.5 pt-3 lg:gap-2.5 lg:pt-0">
           <div className="flex items-center gap-1.5 sm:gap-4">
-            <Brand />
+            <Brand size="sm" />
             {(showEvent || (calendar && current.live)) && (
               <span
                 data-live={live}

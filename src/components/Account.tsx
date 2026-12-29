@@ -6,11 +6,13 @@ import { useState } from "react";
 
 const auth = createAuthClient();
 
-export function Brand() {
+export function Brand({ size = "xl" }: { size?: "xl" | "sm" }) {
   return (
-    <span className="flex items-center gap-1.5 font-brand text-xl leading-none font-extrabold tracking-[-0.06em] sm:gap-2.5 sm:text-[1.55rem]">
+    <span
+      className={`flex items-center gap-1.5 font-brand leading-none font-extrabold tracking-[-0.06em] sm:gap-2.5 ${size == "xl" ? "text-4xl" : "text-xl sm:text-[1.55rem]"}`}
+    >
       <img
-        className="size-6.5 sm:size-8"
+        className={size == "xl" ? "size-16" : `size-10`}
         src="/logo.svg"
         alt="logo"
         width="32"
@@ -70,7 +72,7 @@ export function Login({ configured, next, event }: LoginProps) {
   return (
     <div className="flex min-h-svh flex-col bg-[#fcfbf7]">
       <header className="px-[4vw] py-8">
-        <Brand />
+        <Brand size="sm" />
       </header>
       <main className="m-auto w-full px-5 pt-3 pb-10 text-center">
         <h1 className="text-[clamp(1.75rem,4vw,2.25rem)] tracking-[-0.04em]">
