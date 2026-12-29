@@ -34,12 +34,7 @@ const protectResponse = createMiddleware({ type: "function" }).server(
       return await next();
     } catch (error) {
       if (error instanceof VenueError) throw error;
-      // DB エラーには SQL や投稿本文も含まれるため、ログと応答にそのまま載せない。
-      console.error(
-        "会場の処理に失敗しました",
-        serverFnMeta.name,
-        error instanceof Error ? error.name : "UnknownError",
-      );
+      console.error("会場の処理に失敗しました", serverFnMeta.name, error);
       throw new Error(
         "操作に失敗しました。接続状態を確認してもう一度お試しください",
       );
