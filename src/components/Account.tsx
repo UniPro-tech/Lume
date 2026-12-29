@@ -11,8 +11,8 @@ export function Brand() {
     <span className="flex items-center gap-1.5 font-brand text-xl leading-none font-extrabold tracking-[-0.06em] sm:gap-2.5 sm:text-[1.55rem]">
       <img
         className="size-6.5 sm:size-8"
-        src="/lume.svg"
-        alt=""
+        src="/logo.svg"
+        alt="logo"
         width="32"
         height="32"
       />

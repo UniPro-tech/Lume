@@ -60,7 +60,7 @@ export function ViewStream({ state }: { state: ViewState }) {
       {connected && <Danmaku eventId={state.eventId} />}
       <ReactionBursts reaction={reaction} />
       <div className="pointer-events-none absolute top-[3vmin] left-[3vmin] flex max-w-[94%] items-center gap-[0.5em] rounded-lg bg-black/75 px-[0.7em] py-[0.4em] text-[clamp(0.875rem,1.6vw,2rem)]">
-        <img className="size-[1.25em] shrink-0" src="/lume.svg" alt="" />
+        <img className="size-[1.25em] shrink-0" src="/logo.svg" alt="" />
         <h1 className="wrap-anywhere">{state.eventName}</h1>
       </div>
     </>
