@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/UniPro-tech/Lume/compare/v0.3.1...v0.4.0) (2026-12-29)
+
+
+### Features
+
+* **art:** ロゴ画像を追加 ([#52](https://github.com/UniPro-tech/Lume/issues/52)) ([77b6764](https://github.com/UniPro-tech/Lume/commit/77b6764bf04310db49e7e14862e4c109408de911))
+
 ## [0.3.1](https://github.com/UniPro-tech/Lume/compare/v0.3.0...v0.3.1) (2026-12-29)
 
 
