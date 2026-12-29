@@ -17,7 +17,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1.0" },
       { title: `Lume | ${DEFAULT_EVENT_NAME}` },
     ],
-    links: [{ rel: "icon", href: "/lume.svg" }],
+    links: [{ rel: "icon", href: "/favicon.ico" }],
   }),
   component: Root,
 });

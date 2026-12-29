@@ -26,7 +26,7 @@ function Display({ state }: { state: ViewState }) {
         </Suspense>
       ) : (
         <div className="grid justify-items-center gap-5 px-8 text-center">
-          <img src="/lume.svg" alt="" className="size-16" />
+          <img src="/logo.svg" alt="" className="size-16" />
           <h1 className="text-[clamp(1.5rem,4vw,4rem)] wrap-anywhere">
             {state.eventName}
           </h1>

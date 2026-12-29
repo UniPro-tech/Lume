@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_レイヤー_1" data-name="レイヤー 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #231815;
+      }
+
+      .cls-2 {
+        fill: #ffd43b;
+      }
+    </style>
+  </defs>
+  <rect class="cls-2" x="75.75" y="129.76" width="8.5" height="26.92"/>
+  <rect class="cls-2" x="39.26" y="151.42" width="79.33" height="8.58" rx="2" ry="2"/>
+  <rect class="cls-2" x="18.71" y="49.79" width="120.42" height="85" rx="11.73" ry="11.73"/>
+  <rect class="cls-1" x="37.5" y="66.73" width="85" height="8" rx="2" ry="2"/>
+  <rect class="cls-1" x="37.5" y="87.34" width="73.67" height="8" rx="2" ry="2"/>
+  <rect class="cls-1" x="37.5" y="107.94" width="63.75" height="8" rx="2" ry="2"/>
+  <rect class="cls-2" x="18.05" y="13.16" width="9.36" height="32.43" rx="2" ry="2" transform="translate(-12.68 18.14) rotate(-34.66)"/>
+  <rect class="cls-2" x="132.1" y="14.9" width="9.28" height="32.43" rx="2" ry="2" transform="translate(47.89 -77.39) rotate(37.87)"/>
+  <rect class="cls-2" x="76.82" y=".02" width="8.71" height="32.43" rx="2" ry="2" transform="translate(.47 -2.2) rotate(1.56)"/>
+</svg>
