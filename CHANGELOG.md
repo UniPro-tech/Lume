@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/UniPro-tech/Lume/compare/v0.7.2...v0.7.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* get-tags ワークフローの参照を更新 ([c998680](https://github.com/UniPro-tech/Lume/commit/c998680f7249667ea3bb166c9c61640eb5adcb67))
+
 ## [0.7.2](https://github.com/UniPro-tech/Lume/compare/v0.7.1...v0.7.2) (2026-12-30)
 
 
