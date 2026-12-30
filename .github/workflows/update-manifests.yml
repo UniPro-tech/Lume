@@ -10,7 +10,7 @@ on:
 jobs:
   get-tags:
     name: Get tags
-    uses: UniPro-tech/manifests/.github/workflows/get-tags.yaml@7b523d534b5d249b1393c22789cc0ba8bdfcf041
+    uses: UniPro-tech/manifests/.github/workflows/get-tag.yaml@7934b4f51e5c27d6caa9cf7834bdd567eb2efc70
 
   extract-version:
     name: Extract version
