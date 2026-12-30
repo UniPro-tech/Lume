@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/UniPro-tech/Lume/compare/v0.7.0...v0.7.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* Kubernetes マニフェストを更新するワークフローを分離する ([300c479](https://github.com/UniPro-tech/Lume/commit/300c47913924cb517302f7cb344da08426c69e7f))
+
 ## [0.7.0](https://github.com/UniPro-tech/Lume/compare/v0.6.1...v0.7.0) (2026-12-30)
 
 
