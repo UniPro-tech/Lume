@@ -8,27 +8,34 @@ on:
       - completed
 
 jobs:
-  update-manifest:
-    name: Update Kubernetes Manifests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Get tags
-        id: get-tag
-        uses: UniPro-tech/manifests/.github/workflows/get-tags.yaml@7b523d534b5d249b1393c22789cc0ba8bdfcf041 # main
+  get-tags:
+    name: Get tags
+    uses: UniPro-tech/manifests/.github/workflows/get-tags.yaml@7b523d534b5d249b1393c22789cc0ba8bdfcf041
 
+  extract-version:
+    name: Extract version
+    runs-on: ubuntu-latest
+    needs: get-tags
+    outputs:
+      version: ${{ steps.extract-version.outputs.version }}
+    steps:
       - name: Extract version
         id: extract-version
         shell: bash
         env:
-          TAG: ${{ steps.get-tag.outputs.tags }}
+          TAG: ${{ needs.get-tags.outputs.tags }}
         run: |
+          set -euo pipefail
+
           VERSION="${TAG#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Update manifest
-        uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@7934b4f51e5c27d6caa9cf7834bdd567eb2efc70 # main
-        with:
-          kustomization: applications/lume/app/kustomization.yaml
-          image: ghcr.io/unipro-tech/lume-app
-          tag: ${{ steps.extract-version.outputs.version }}
-          build-workflow: docker-build.yml
+  update-manifest:
+    name: Update Kubernetes Manifests
+    needs: extract-version
+    uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@7934b4f51e5c27d6caa9cf7834bdd567eb2efc70
+    with:
+      kustomization: applications/lume/app/kustomization.yaml
+      image: ghcr.io/unipro-tech/lume-app
+      tag: ${{ needs.extract-version.outputs.version }}
+      build-workflow: docker-build.yml
