@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/UniPro-tech/Lume/compare/v0.6.1...v0.7.0) (2026-12-30)
+
+
+### Features
+
+* venue で複数カレンダーに大会がある場合、最初の大会しか登壇登録できない ([#65](https://github.com/UniPro-tech/Lume/issues/65)) ([8ef7b04](https://github.com/UniPro-tech/Lume/commit/8ef7b047e16ff9321f1858469fed6d9f88143c21)), closes [#46](https://github.com/UniPro-tech/Lume/issues/46)
+
 ## [0.6.1](https://github.com/UniPro-tech/Lume/compare/v0.6.0...v0.6.1) (2026-12-30)
 
 
