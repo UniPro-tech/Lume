@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/UniPro-tech/Lume/compare/v0.5.0...v0.6.0) (2026-12-30)
+
+
+### Features
+
+* マニフェストを更新するジョブを追加 ([cac3010](https://github.com/UniPro-tech/Lume/commit/cac30102664f7580426f805a426be7391e7101e3))
+
 ## [0.5.0](https://github.com/UniPro-tech/Lume/compare/v0.4.0...v0.5.0) (2026-12-30)
 
 
