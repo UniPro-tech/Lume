@@ -66,7 +66,7 @@ export const getEvent = api({ method: "GET" })
 
 export const getCalendar = api({ method: "GET" })
   .validator(calendarInput)
-  .handler(async ({ data }) => readCalendar(await requireUser(), data.from));
+  .handler(async ({ data }) => readCalendar(await currentUser(), data.from));
 
 export const getHostCandidates = api({ method: "GET" }).handler(async () => {
   await requireUser();

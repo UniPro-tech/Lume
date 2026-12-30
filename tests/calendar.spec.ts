@@ -2,6 +2,29 @@ import { expect, type Page } from "@playwright/test";
 import { dayKey, japanTime, monthStart } from "../src/calendar";
 import { button, confirmAction, link, login, register, test } from "./e2e";
 
+test("未ログインで大会を閲覧でき、管理操作と司会者名は表示しない", async ({
+  page,
+  database,
+}) => {
+  await database.pool.query(
+    `insert into "user" (id, name, email) values ('owner', '非公開の司会者', 'owner@example.org')`,
+  );
+  await database.pool.query(
+    `insert into venue (host_id, event_name, starts_at, ends_at)
+     values ('owner', '公開テスト大会', now() - interval '1 hour', now() + interval '1 hour')`,
+  );
+  await page.goto("/calendar");
+  const heading = page.getByRole("heading", { name: "公開テスト大会" });
+  await expect(heading).toBeVisible();
+  await expect(page.getByText("非公開の司会者")).toHaveCount(0);
+  await expect(button(page, "大会を設定")).toHaveCount(0);
+  await expect(link(page, "会場を開く")).toHaveCount(0);
+  await button(page, "前の月").click();
+  await expect(heading).toHaveCount(0);
+  await button(page, "今日").click();
+  await expect(heading).toBeVisible();
+});
+
 async function announce(host: Page, member: Page, viewer: Page) {
   await button(host, "司会マイクをオン").click();
   await expect(button(host, "司会マイクをオフ")).toBeEnabled();
@@ -41,6 +64,7 @@ test("ログインに失敗しても再試行でカレンダーや指定した�
     const page = await browser.newPage();
     try {
       await page.goto(path);
+      if (path === "/calendar") await link(page, "ログイン").click();
       await button(page, "UniQUEでログイン").click();
       await expect(link(page, "guest")).toBeVisible();
       const params = new URL(page.url()).searchParams;

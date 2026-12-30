@@ -27,7 +27,7 @@ export function readHostCandidates() {
     .orderBy(user.username);
 }
 
-export async function readCalendar(userId: string, from: string) {
+export async function readCalendar(userId: string | undefined, from: string) {
   const start = fromJapanTime(`${from}T00:00`);
   const end = fromJapanTime(`${shiftDay(from, 42)}T00:00`);
   const events = await db
@@ -36,8 +36,10 @@ export async function readCalendar(userId: string, from: string) {
       eventName: venue.eventName,
       startsAt: venue.startsAt,
       endsAt: venue.endsAt,
-      hostName: user.name,
-      mine: sql<boolean>`${venue.hostId} = ${userId}`,
+      hostName: userId ? user.name : sql<string>`''`,
+      mine: userId
+        ? sql<boolean>`${venue.hostId} = ${userId}`
+        : sql<boolean>`false`,
       live: venue.live,
       closed: venue.closed,
       ended: sql<boolean>`${venue.closed} OR (NOT ${venue.live} AND ${venue.endsAt} <= now())`,
