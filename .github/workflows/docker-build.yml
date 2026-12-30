@@ -89,7 +89,7 @@ jobs:
     needs:
       - build
 
-    uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@main
+    uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@70a78ba14f965eef482d9264faa92b5c1511dccb # main
 
     with:
       kustomization: applications/lume/app/kustomization.yaml
