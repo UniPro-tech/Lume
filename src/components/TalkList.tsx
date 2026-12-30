@@ -26,7 +26,7 @@ const labels = {
 export function TalkList() {
   const { state, actions } = useHall();
   const [editor] = useState(() => Dialog.createHandle<string>());
-  const { talks, me, live } = state;
+  const { eventId, talks, me, live } = state;
   const queue = talks.filter((talk) => isPending(talk.status));
   const active = talks.some((talk) => talk.status === "presenting");
   const { run, busy } = actions;
@@ -170,7 +170,7 @@ export function TalkList() {
           );
         })}
       </ol>
-      <TalkDialog handle={editor} />
+      <TalkDialog key={eventId} handle={editor} />
     </section>
   );
 }
