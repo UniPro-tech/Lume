@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/UniPro-tech/Lume/compare/v0.6.0...v0.6.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* 司会欄にスペースもしくは区切り文字を ([#64](https://github.com/UniPro-tech/Lume/issues/64)) ([e5d5e43](https://github.com/UniPro-tech/Lume/commit/e5d5e4373649aa7c48073a1c8852b15e38705946))
+
 ## [0.6.0](https://github.com/UniPro-tech/Lume/compare/v0.5.0...v0.6.0) (2026-12-30)
 
 
