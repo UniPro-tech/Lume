@@ -26,7 +26,7 @@ export function EventName() {
             {formatPeriod(state.schedule.startsAt, state.schedule.endsAt)} JST
           </span>
           <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
-            <UserRound size={15} className="shrink-0" /> 司会　
+            <UserRound size={15} className="shrink-0" /> 司会&ensp;
             {state.schedule.hostName}
           </span>
         </div>
