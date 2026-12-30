@@ -14,6 +14,8 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.context.outputs.version }}
 
     steps:
       - name: Determine build target
@@ -81,3 +83,15 @@ jobs:
             [ -z "$tag" ] && continue
             cosign sign --yes "${tag}@${DIGEST}"
           done <<< "$TAGS"
+
+  update-manifest:
+    name: Update manifest
+    needs:
+      - build
+
+    uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@main
+
+    with:
+      kustomization: applications/lume/app/kustomization.yaml
+      image: ghcr.io/unipro-tech/lume-app
+      tag: ${{ needs.build.outputs.version }}
