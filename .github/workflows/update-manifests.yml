@@ -26,8 +26,9 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Update manifest
-        uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@f243ac2db34bff89bf106dcebddef280bc5236e0 # main
+        uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@7934b4f51e5c27d6caa9cf7834bdd567eb2efc70 # main
         with:
           kustomization: applications/lume/app/kustomization.yaml
           image: ghcr.io/unipro-tech/lume-app
           tag: ${{ steps.extract-version.outputs.version }}
+          build-workflow: docker-build.yml
