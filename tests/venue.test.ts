@@ -72,6 +72,16 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       calendar.changeSchedule(id, { type: "create", fields });
     const list = () => calendar.readCalendar("a", tomorrow);
 
+    it("未ログインでも予定を取得でき、司会者名と編集権限は返さない", async () => {
+      await reserve("a");
+      expect(await calendar.readCalendar(undefined, tomorrow)).toMatchObject([
+        { eventName: first.name, hostName: "", mine: false },
+      ]);
+      expect(await list()).toMatchObject([
+        { eventName: first.name, hostName: "登壇者", mine: true },
+      ]);
+    });
+
     it("大会がなければ旧司会を含めて誰も司会にならず、会場の操作もできない", async () => {
       for (const id of ["host", "a", "b"]) {
         const empty = await api.readVenue(id);

@@ -9,7 +9,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { CalendarEvent } from "@/api";
 import {
   dayKey,
@@ -22,7 +22,7 @@ import {
 import { ConfirmAction } from "@/components/Dialogs";
 import { ScheduleDialog } from "@/components/ScheduleDialog";
 import { useCalendar, useScheduleChange } from "@/hooks/useCalendar";
-import { useEventTitle } from "@/hooks/useVenue";
+import { HallContext, useEventTitle } from "@/hooks/useVenue";
 
 export const Route = createFileRoute("/_hall/calendar")({
   component: CalendarPage,
@@ -46,6 +46,7 @@ function eventsOn(day: string, events: CalendarEvent[]) {
 
 function CalendarPage() {
   useEventTitle("大会カレンダー");
+  const signedIn = useContext(HallContext) !== null;
   const today = dayKey(new Date());
   const [day, setDay] = useState(today);
   const days = monthDays(day);
@@ -66,7 +67,9 @@ function CalendarPage() {
           <h1 className="text-[clamp(1.3rem,3vw,1.7rem)]">大会カレンダー</h1>
           <p className="mt-1 text-xs sm:text-sm">日本時間（JST）</p>
         </div>
-        <ScheduleDialog day={day} events={events} onSaved={setDay} />
+        {signedIn && (
+          <ScheduleDialog day={day} events={events} onSaved={setDay} />
+        )}
       </div>
       {calendar.isError && (
         <div role="alert" className="flex items-center justify-between gap-2">
@@ -145,7 +148,9 @@ function CalendarPage() {
                       ? "予定を確認できません"
                       : "この日の大会はありません"}
                 </p>
-                {day < today && <small>過去の日付には設定できません。</small>}
+                {signedIn && day < today && (
+                  <small>過去の日付には設定できません。</small>
+                )}
               </div>
             )}
             <div className="divide-y divide-line">
@@ -164,14 +169,16 @@ function CalendarPage() {
                     )}
                   </div>
                   <h3 className="text-lg wrap-anywhere">{event.eventName}</h3>
-                  <p className="flex items-center gap-1.5 text-sm wrap-anywhere">
-                    <UserRound className="shrink-0" size={15} /> 司会　
-                    {event.hostName}
-                    {event.mine && (
-                      <span className="tag bg-host-soft text-host">自分</span>
-                    )}
-                  </p>
-                  {!event.ended && (
+                  {signedIn && (
+                    <p className="flex items-center gap-1.5 text-sm wrap-anywhere">
+                      <UserRound className="shrink-0" size={15} /> 司会　
+                      {event.hostName}
+                      {event.mine && (
+                        <span className="tag bg-host-soft text-host">自分</span>
+                      )}
+                    </p>
+                  )}
+                  {signedIn && !event.ended && (
                     <Link
                       to="/venue"
                       search={{ event: event.eventId }}
@@ -180,7 +187,7 @@ function CalendarPage() {
                       会場を開く <ArrowRight size={16} />
                     </Link>
                   )}
-                  {event.mine && !event.live && !event.closed && (
+                  {signedIn && event.mine && !event.live && !event.closed && (
                     <div className="flex justify-between">
                       <ScheduleDialog
                         day={day}

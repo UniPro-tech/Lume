@@ -38,7 +38,28 @@ function HallLayout() {
   const { state } = query.data;
   if (!state) {
     const { pathname: path, search } = router.state.location;
-    const next = path === "/live" || path === "/calendar" ? path : undefined;
+    if (path === "/calendar") {
+      return (
+        <>
+          <header className="border-b border-line bg-white">
+            <div className="mx-auto flex min-h-[70px] w-[92%] max-w-[1180px] items-center justify-between">
+              <Brand size="sm" />
+              <Link
+                to="/login"
+                search={{ next: "/calendar" }}
+                className="nav-link"
+              >
+                ログイン
+              </Link>
+            </div>
+          </header>
+          <main className="mx-auto grid w-[92%] max-w-[1180px] grid-cols-1 gap-4 pt-5 pb-18 sm:gap-5.5 sm:pt-8.5">
+            <Outlet />
+          </main>
+        </>
+      );
+    }
+    const next = path === "/live" ? path : undefined;
     const event = path === "/venue" ? search.event : undefined;
     return <Navigate to="/login" search={{ next, event }} replace />;
   }

@@ -66,6 +66,7 @@ export const link = (page: Page, name: string) =>
 export async function login(page: Page, user: string, path = "/") {
   page.on("pageerror", (error) => console.error(user, error.message));
   await page.goto(path);
+  if (path === "/calendar") await link(page, "ログイン").click();
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
   await button(page, "UniQUEでログイン").click();
   await link(page, user).click();
