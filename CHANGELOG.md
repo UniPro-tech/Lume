@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/UniPro-tech/Lume/compare/v0.4.0...v0.5.0) (2026-12-30)
+
+
+### Features
+
+* **calendar:** 未ログインでも大会カレンダーを閲覧可能にする ([#55](https://github.com/UniPro-tech/Lume/issues/55)) ([021ea6e](https://github.com/UniPro-tech/Lume/commit/021ea6ef90e7725e528ee8c3910cec0cd358c266))
+
 ## [0.4.0](https://github.com/UniPro-tech/Lume/compare/v0.3.1...v0.4.0) (2026-12-29)
 
 
