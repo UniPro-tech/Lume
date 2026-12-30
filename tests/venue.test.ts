@@ -106,6 +106,31 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       expect(media.ticket).not.toHaveBeenCalled();
     });
 
+    it("複数の大会を指定して、それぞれに登壇登録できる", async () => {
+      await reserve("a", first);
+      await reserve("b", second);
+      const [early, later] = await list();
+
+      eventId = later.eventId;
+      await expect(api.readEvent("a", later.eventId)).resolves.toMatchObject({
+        eventId: later.eventId,
+        talks: [],
+      });
+      await register("a", "午後の発表");
+      expect(await api.readEvent("a", later.eventId)).toMatchObject({
+        talks: [{ title: "午後の発表" }],
+      });
+
+      eventId = early.eventId;
+      await register("b", "昼の発表");
+      expect(await api.readEvent("b", early.eventId)).toMatchObject({
+        talks: [{ title: "昼の発表" }],
+      });
+      expect(await api.readEvent("b", later.eventId)).toMatchObject({
+        talks: [{ title: "午後の発表" }],
+      });
+    });
+
     it("大会未設定の会場は DB でも開催中にできない", async () => {
       await expect(
         db.pool.query("update venue set live = true where id = 1"),
