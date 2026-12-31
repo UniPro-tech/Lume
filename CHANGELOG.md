@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.8](https://github.com/UniPro-tech/Lume/compare/v0.7.7...v0.7.8) (2026-12-31)
+
+
+### Bug Fixes
+
+* update image digest workflow reference and add build parameters in update-manifests.yml ([99db48e](https://github.com/UniPro-tech/Lume/commit/99db48eecbad465ce754e3542cdbbf6159f9fa15))
+
 ## [0.7.7](https://github.com/UniPro-tech/Lume/compare/v0.7.6...v0.7.7) (2026-12-31)
 
 
