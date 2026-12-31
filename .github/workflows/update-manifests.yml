@@ -1,15 +1,20 @@
 name: Update Kubernetes Manifests
 
 on:
-  workflow_run:
-    workflows:
-      - Release Please
-    types:
-      - completed
+  push:
+    branches:
+      - main
 
 jobs:
+  wait-workflow:
+    name: Wait workflow
+    uses: UniPro-tech/manifests/.github/workflows/wait-workflow.yaml@5d157108f538f6996c2c57e1bc3e905827e8592f
+    with:
+      wait-workflow: release-please.yml
+
   get-tags:
     name: Get tags
+    needs: wait-workflow
     uses: UniPro-tech/manifests/.github/workflows/get-tag.yaml@7934b4f51e5c27d6caa9cf7834bdd567eb2efc70
 
   extract-version:
@@ -33,6 +38,7 @@ jobs:
   update-manifest:
     name: Update Kubernetes Manifests
     needs: extract-version
+    if: ${{ needs.extract-version.outputs.version != '' }}
     uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@9d82557a7f5d73396be707202a5d92a25a30ccbf
     with:
       kustomization: applications/lume/app/kustomization.yaml
