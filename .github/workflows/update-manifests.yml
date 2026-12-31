@@ -39,7 +39,7 @@ jobs:
     name: Update Kubernetes Manifests
     needs: extract-version
     if: ${{ needs.extract-version.outputs.version != '' }}
-    uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@a5557e37c98f6932b054761b21f376349d809f3e
+    uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@2d9fa977c0fc30c8d222a93faf73da708533e099
     with:
       kustomization: applications/lume/app/kustomization.yaml
       image: ghcr.io/unipro-tech/lume-app
