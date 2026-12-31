@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.5](https://github.com/UniPro-tech/Lume/compare/v0.7.4...v0.7.5) (2026-12-31)
+
+
+### Bug Fixes
+
+* update trigger for Kubernetes manifests workflow to push on main branch ([05efc8d](https://github.com/UniPro-tech/Lume/commit/05efc8d625f8942c070eb28bba878869c68f9b88))
+
 ## [0.7.4](https://github.com/UniPro-tech/Lume/compare/v0.7.3...v0.7.4) (2026-12-30)
 
 
