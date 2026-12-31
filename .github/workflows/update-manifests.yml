@@ -46,5 +46,5 @@ jobs:
       tag: ${{ needs.extract-version.outputs.version }}
       build-workflow: docker-build.yml
       build-initial-delay: 180
-      build-poll-interval: 60
+      build-poll-interval: 20
       build-timeout: 600
