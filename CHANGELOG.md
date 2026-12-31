@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.6](https://github.com/UniPro-tech/Lume/compare/v0.7.5...v0.7.6) (2026-12-31)
+
+
+### Bug Fixes
+
+* update image digest workflow reference in update-manifests.yml ([ae2b535](https://github.com/UniPro-tech/Lume/commit/ae2b535a5da3afc27ad0fe82e989907cfb20be6d))
+
 ## [0.7.5](https://github.com/UniPro-tech/Lume/compare/v0.7.4...v0.7.5) (2026-12-31)
 
 
