@@ -39,9 +39,12 @@ jobs:
     name: Update Kubernetes Manifests
     needs: extract-version
     if: ${{ needs.extract-version.outputs.version != '' }}
-    uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@28da123254ccca9f0720c3881c18d9a194558074
+    uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@a5557e37c98f6932b054761b21f376349d809f3e
     with:
       kustomization: applications/lume/app/kustomization.yaml
       image: ghcr.io/unipro-tech/lume-app
       tag: ${{ needs.extract-version.outputs.version }}
       build-workflow: docker-build.yml
+      build-initial-delay: 180
+      build-poll-interval: 60
+      build-timeout: 600
