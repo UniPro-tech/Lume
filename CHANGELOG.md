@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.9](https://github.com/UniPro-tech/Lume/compare/v0.7.8...v0.7.9) (2027-01-02)
+
+
+### Bug Fixes
+
+* **appearance:** 「司会」の後ろの区切り文字を追加 ([#78](https://github.com/UniPro-tech/Lume/issues/78)) ([f7373ee](https://github.com/UniPro-tech/Lume/commit/f7373ee6364077d731f6255eb27efb6e38000a3d))
+* **appearance:** 「大会」ではなく「イベント」に名称を変更 ([#79](https://github.com/UniPro-tech/Lume/issues/79)) ([abc5859](https://github.com/UniPro-tech/Lume/commit/abc5859828412c3db91f5c5ef9d23a6dade83bfa))
+* **layout:** ヘッダーの要素をどのページでも均等に並べる ([#81](https://github.com/UniPro-tech/Lume/issues/81)) ([821c5fa](https://github.com/UniPro-tech/Lume/commit/821c5faadebd0778cb24cc16974927d79c6b74ab))
+
 ## [0.7.8](https://github.com/UniPro-tech/Lume/compare/v0.7.7...v0.7.8) (2026-12-31)
 
 
