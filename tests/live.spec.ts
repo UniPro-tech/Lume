@@ -92,7 +92,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
       (await host.request.post("/api/auth/update-user", { data: {} })).status(),
     ).toBe(404);
     await host.goto("/login?next=https%3A%2F%2Fexample.invalid");
-    await expect(host).toHaveURL("/venue");
+    await expect(host).toHaveURL("/events");
     const hostId = (
       await database.pool.query(
         'update "user" set is_host = true where name = $1 returning id',
@@ -112,7 +112,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     const eventId = new URL(host.url()).searchParams.get("event");
     if (!eventId) throw new Error("イベント ID を取得できません");
     const hostIdentity = participantIdentity(eventId, hostId);
-    await login(speaker, "speaker", "/venue");
+    await login(speaker, "speaker", "/events");
     await expect(link(speaker, "登壇登録")).toHaveCount(0);
     await login(guest, "guest", "/live");
     await expect(guest.getByText("配信開始をお待ちください")).toBeVisible();
@@ -164,13 +164,13 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(
       speaker.getByRole("dialog", { name: "登壇登録を編集" }),
     ).toBeVisible();
-    await expect(speaker).toHaveURL("/venue");
+    await expect(speaker).toHaveURL("/events");
     await expect(speaker.getByLabel("発表タイトル")).toHaveValue("仮タイトル");
     await speaker.getByLabel("発表タイトル").fill("ブラウザで遊ぼう");
     await speaker.getByLabel("発表概要").fill("デモを交えて紹介します");
     await speaker.getByLabel("関連リンク").fill("https://example.org/slides");
     await button(speaker, "保存する").click();
-    await expect(speaker).toHaveURL("/venue");
+    await expect(speaker).toHaveURL("/events");
     await expect(
       speaker.getByRole("heading", { name: "ブラウザで遊ぼう" }),
     ).toBeVisible();
@@ -274,7 +274,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await button(speaker, "キャンセル").click();
     await expect(button(speaker, "共有を停止")).toBeVisible();
     await link(speaker, "会場").click();
-    await expect(speaker).toHaveURL("/venue");
+    await expect(speaker).toHaveURL("/events");
     await expect(
       speaker.getByText("画面共有中", { exact: true }),
     ).toBeVisible();
@@ -305,7 +305,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(button(speaker, "共有を停止")).toBeVisible();
     await expect(speaker.getByTestId("reaction-burst")).toHaveCount(0);
     await link(guest, "会場").click();
-    await expect(guest).toHaveURL("/venue");
+    await expect(guest).toHaveURL("/events");
     await expect(guest.locator("audio")).toHaveCount(1);
     await link(guest, "配信に戻る").click();
     await expect(guest).toHaveURL("/live");
@@ -529,7 +529,7 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(button(host, "イベントを終了")).toBeFocused();
     await expect(host.getByText("開催中", { exact: true })).toBeVisible();
     await confirmAction(host, "イベントを終了", "終了する");
-    await expect(host).toHaveURL("/venue");
+    await expect(host).toHaveURL("/events");
     await expect(
       host.getByText("開催予定のイベントはありません"),
     ).toBeVisible();
