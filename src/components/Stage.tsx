@@ -113,9 +113,16 @@ export function Stage({
   );
   const active = current?.status === "presenting";
   const mine = current?.mine ? current : undefined;
+  const hostCanShare = me.isHost && !current;
   const stream = useRoom(state.eventId);
   const { room, connected, reconnecting, joining } = stream;
-  const device = useDevices(room, mine, me.isHost, connected || reconnecting);
+  const device = useDevices(
+    room,
+    mine,
+    me.isHost,
+    connected || reconnecting,
+    hostCanShare,
+  );
   const reaction = useReactions(room, state.lastTalkId, !compact && connected);
   const localScreen = device.privateScreen ?? device.liveScreen;
   const video = localScreen ?? stream.screen;
@@ -267,9 +274,9 @@ export function Stage({
             </div>
             {connected && (mine || me.isHost) && (
               <div className="grid grid-cols-1 gap-3.5 border-t border-line pt-4">
-                {me.isHost && !current && !device.liveMic && (
+                {hostCanShare && !device.liveMic && !device.liveScreen && (
                   <p className="text-sm">
-                    画面共有なしで開会・閉会の挨拶ができます。マイクをオンにすると、視聴者に音声が届きます。
+                    指名中の登壇者がいない時は、司会者も画面共有できます。マイクをオンにすると、視聴者に音声が届きます。
                   </p>
                 )}
                 {preparing && (
@@ -284,7 +291,7 @@ export function Stage({
                     onValueChange={device.setDevice}
                     disabled={!!mic || disabled}
                   />
-                  {mine && (
+                  {(mine || hostCanShare) && (
                     <Button
                       disabled={disabled || (!preparing && !device.canShare)}
                       onClick={device.toggleScreen}
