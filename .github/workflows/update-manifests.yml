@@ -7,12 +7,17 @@ on:
 
 jobs:
   wait-workflow:
+    permissions:
+      contents: read
+      actions: read
     name: Wait workflow
     uses: UniPro-tech/manifests/.github/workflows/wait-workflow.yaml@5d157108f538f6996c2c57e1bc3e905827e8592f
     with:
       wait-workflow: release-please.yml
 
   get-tags:
+    permissions:
+      contents: read
     name: Get tags
     needs: wait-workflow
     uses: UniPro-tech/manifests/.github/workflows/get-tag.yaml@7934b4f51e5c27d6caa9cf7834bdd567eb2efc70
@@ -37,6 +42,9 @@ jobs:
 
   update-manifest:
     name: Update Kubernetes Manifests
+    permissions:
+      contents: read
+      id-token: write
     needs: extract-version
     if: ${{ needs.extract-version.outputs.version != '' }}
     uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@2d9fa977c0fc30c8d222a93faf73da708533e099
