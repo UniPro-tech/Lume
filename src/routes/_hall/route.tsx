@@ -92,8 +92,8 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
   return (
     <HallContext value={{ state, actions }}>
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex min-h-[70px] w-[92%] max-w-[1180px] flex-wrap items-center justify-between gap-1.5 pt-3 lg:gap-2.5 lg:pt-0">
-          <div className="flex items-center gap-1.5 sm:gap-4">
+        <div className="mx-auto min-h-[70px] w-[92%] max-w-[1180px] grid grid-cols-3 items-center">
+          <div className="flex justify-self-start gap-1.5 sm:gap-4">
             <Brand size="sm" />
             {(showEvent || (calendar && current.live)) && (
               <span
@@ -107,7 +107,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
           </div>
           <nav
             aria-label="メイン"
-            className="order-last flex w-full items-center justify-center gap-1 pb-2 lg:order-none lg:w-auto lg:pb-0"
+            className="order-last flex w-full items-center justify-center justify-self-start gap-1 pb-2 lg:order-0 lg:w-auto lg:pb-0"
           >
             <Link to="/calendar" className="nav-link">
               <CalendarDays size={17} />
@@ -122,7 +122,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
               配信
             </Link>
           </nav>
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 justify-self-end">
             {showEvent && me.isHost && (
               <span className="tag bg-host-soft text-host">司会</span>
             )}
