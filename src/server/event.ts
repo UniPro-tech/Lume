@@ -156,6 +156,35 @@ export async function lockVenue(tx: Transaction, eventId: string) {
   return state;
 }
 
+async function syncHostPermissions(
+  tx: Transaction,
+  eventId: string,
+  hostId: string | null,
+  optional = true,
+) {
+  requireCondition(hostId !== null, changed);
+  const activeTalks = await tx
+    .select({ userId: talks.userId, status: talks.status })
+    .from(talks)
+    .where(
+      and(
+        eq(talks.eventId, eventId),
+        or(eq(talks.status, "called"), eq(talks.status, "presenting")),
+      ),
+    );
+  const presenting = activeTalks.some(
+    (talk) => talk.userId === hostId && talk.status === "presenting",
+  );
+  await media.update(
+    eventId,
+    hostId,
+    true,
+    presenting,
+    optional,
+    activeTalks.length === 0,
+  );
+}
+
 // 司会の閉会と運用者の緊急閉会で、同じロックと配信停止・削除処理を使う。
 export async function closeLiveEvent(
   tx: Transaction,
@@ -186,6 +215,10 @@ async function syncPermissions(
   eventId: string,
   actor: Awaited<ReturnType<typeof member>>,
 ) {
+  if (actor.isHost) {
+    await syncHostPermissions(tx, eventId, actor.id, false);
+    return;
+  }
   const [active] = await tx
     .select({ id: talks.id })
     .from(talks)
@@ -291,6 +324,8 @@ export function execute(userId: string, { eventId, operation: op }: Command) {
       case "cancel":
         requireCondition((mine || host) && pending);
         await tx.delete(talks).where(target);
+        if (talk.status === "called")
+          await syncHostPermissions(tx, eventId, state.hostId);
         return;
       case "move": {
         requireCondition(host && pending);
@@ -316,10 +351,12 @@ export function execute(userId: string, { eventId, operation: op }: Command) {
           .set({ status: "waiting" })
           .where(and(inEvent, eq(talks.status, "called")));
         await tx.update(talks).set({ status: "called" }).where(target);
+        await syncHostPermissions(tx, eventId, state.hostId);
         return;
       case "uncall":
         requireCondition(host && state.live && talk.status === "called");
         await tx.update(talks).set({ status: "waiting" }).where(target);
+        await syncHostPermissions(tx, eventId, state.hostId);
         return;
       case "start":
         requireCondition(state.live && mine && talk.status === "called");
@@ -333,7 +370,9 @@ export function execute(userId: string, { eventId, operation: op }: Command) {
         );
         const speaker = await member(tx, talk.userId, state.hostId);
         await tx.update(talks).set({ status: "done" }).where(target);
-        await media.update(eventId, speaker.id, speaker.isHost, false, true);
+        await syncHostPermissions(tx, eventId, state.hostId);
+        if (!speaker.isHost)
+          await media.update(eventId, speaker.id, false, false, true);
         return;
       }
     }

@@ -26,6 +26,7 @@ export function useDevices(
   talk: Talk | undefined,
   host: boolean,
   joined: boolean,
+  hostCanShare: boolean,
 ) {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [device, setDevice] = useState("");
@@ -76,17 +77,23 @@ export function useDevices(
     };
   }, [joined, host, talkId, enumerate]);
 
-  // 発表終了時に画面を停止。司会の公開中のマイクはそのまま残す。
+  // 発表終了時に登壇者の画面を停止。司会の画面は指名者がいない時に残す。
   useEffect(() => {
     if (!joined) return;
+    const keepHostScreen = host && hostCanShare && canShare;
     for (const source of [screen, mic]) {
       const track = participant.getTrackPublication(source)?.track;
-      if (track && !presenting && !(host && source === mic)) {
+      if (
+        track &&
+        !presenting &&
+        !(host && source === mic) &&
+        !(source === screen && keepHostScreen)
+      ) {
         track.stop();
         void participant.unpublishTrack(track);
       }
     }
-  }, [presenting, joined, host, participant]);
+  }, [presenting, joined, host, hostCanShare, canShare, participant]);
 
   const publish = useCallback(
     async (track: LocalTrack) => {

@@ -28,6 +28,41 @@ async function renameEvent(host: Page, name: string) {
   await expect(host).toHaveTitle(`Lume | ${name}`);
 }
 
+test("登壇者が指名されていない時は司会者が画面共有できる", async ({
+  browser,
+  database,
+}) => {
+  const [host, guest] = await Promise.all([
+    browser.newPage(),
+    browser.newPage(),
+  ]);
+  try {
+    await login(host, "host");
+    await database.pool.query(
+      'update "user" set is_host = true where name = $1',
+      ["host"],
+    );
+    await host.reload();
+    await scheduleNow(host);
+    await button(host, "イベントを開始").click();
+    await link(host, "配信").click();
+    await login(guest, "guest", "/live");
+    for (const page of [host, guest]) {
+      await button(page, "配信に参加").click();
+      await expect(button(page, "退室")).toBeVisible();
+    }
+
+    await expect(button(host, "画面共有")).toBeEnabled();
+    await button(host, "画面共有").click();
+    await expect(guest.locator("video")).toBeVisible();
+    await button(host, "共有を停止").click();
+    await expect(guest.locator("video")).toHaveCount(0);
+    await confirmAction(host, "イベントを終了", "終了する");
+  } finally {
+    await Promise.all([host.close(), guest.close()]);
+  }
+});
+
 test("UniQUEログインから配信、交代、リセット、次回開催まで", async ({
   browser,
   database,

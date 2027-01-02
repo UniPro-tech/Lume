@@ -411,6 +411,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
         true,
         false,
         false,
+        true,
       );
       await run("b", { type: "sync" });
       expect(media.update).toHaveBeenLastCalledWith(
@@ -470,6 +471,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
         true,
         false,
         false,
+        true,
       );
       await expect(run("a", { type: "close" })).rejects.toThrow("権限");
     });
@@ -546,7 +548,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     expect(media.ticket).not.toHaveBeenCalled();
     expect(await api.readView()).toStrictEqual({
       eventId,
-      eventName: "UniProject LTイベント",
+      eventName: "UniProject LT大会",
       live: false,
       lastTalkId: null,
       talkTitle: null,
@@ -588,7 +590,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     await scheduleNow();
     const rename = (id: string, name: string) =>
       run(id, { type: "rename", name });
-    expect((await state()).eventName).toBe("UniProject LTイベント");
+    expect((await state()).eventName).toBe("UniProject LT大会");
     await expect(rename("a", "無効")).rejects.toThrow();
     await rename("host", "冬のLTイベント");
     expect((await readEvent("a")).eventName).toBe("冬のLTイベント");
@@ -605,7 +607,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     expect(media.close).not.toHaveBeenCalled();
     await run("host", { type: "close" });
     await expect(rename("host", "前回のタブ")).rejects.toThrow();
-    expect((await state()).eventName).toBe("UniProject LTイベント");
+    expect((await state()).eventName).toBe("UniProject LT大会");
   });
 
   it("複数登録、編集、並べ替え、キャンセルの権限を確認する", async () => {
@@ -682,6 +684,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       "host",
       true,
       false,
+      true,
       true,
     );
     expect((await state()).talks.map((t) => t.status)).toEqual([

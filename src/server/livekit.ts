@@ -14,10 +14,15 @@ export function participantIdentity(eventId: string, userId: string) {
     .digest("base64url");
 }
 
-export function permissions(host: boolean, presenting: boolean) {
+export function permissions(
+  host: boolean,
+  presenting: boolean,
+  hostCanShare = false,
+) {
   const sources: TrackSource[] = [];
   if (host || presenting) sources.push(TrackSource.MICROPHONE);
-  if (presenting) sources.push(TrackSource.SCREEN_SHARE);
+  if (presenting || (host && hostCanShare))
+    sources.push(TrackSource.SCREEN_SHARE);
   return {
     canPublish: sources.length > 0,
     canPublishSources: sources,
@@ -67,10 +72,11 @@ export const media = {
     host: boolean,
     presenting: boolean,
     optional = false,
+    hostCanShare = false,
   ) {
     return allowAbsent(
       rooms().updateParticipant(eventId, participantIdentity(eventId, userId), {
-        permission: permissions(host, presenting),
+        permission: permissions(host, presenting, hostCanShare),
         // 視聴者にはこの Room での役割だけを伝える。権限判定は常に DB 側で行う。
         attributes: { [HOST_ATTRIBUTE]: host ? "true" : "" },
       }),
