@@ -39,7 +39,7 @@ function rooms() {
   );
 }
 
-// 退出済みの登壇者の強制終了や、空室タイムアウト後の大会終了は許可する。
+// 退出済みの登壇者の強制終了や、空室タイムアウト後のイベント終了は許可する。
 async function allowAbsent(action: Promise<unknown>, optional: boolean) {
   try {
     await action;

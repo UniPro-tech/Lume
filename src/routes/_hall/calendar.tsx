@@ -45,7 +45,7 @@ function eventsOn(day: string, events: CalendarEvent[]) {
 }
 
 function CalendarPage() {
-  useEventTitle("大会カレンダー");
+  useEventTitle("イベントカレンダー");
   const signedIn = useContext(HallContext) !== null;
   const today = dayKey(new Date());
   const [day, setDay] = useState(today);
@@ -64,7 +64,7 @@ function CalendarPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-[clamp(1.3rem,3vw,1.7rem)]">大会カレンダー</h1>
+          <h1 className="text-[clamp(1.3rem,3vw,1.7rem)]">イベントカレンダー</h1>
           <p className="mt-1 text-xs sm:text-sm">日本時間（JST）</p>
         </div>
         {signedIn && (
@@ -133,7 +133,7 @@ function CalendarPage() {
           </div>
         </section>
         <div className="grid min-w-0 gap-4">
-          <section className="panel" aria-label="選択した日の大会">
+          <section className="panel" aria-label="選択した日のイベント">
             <div className="panel-heading">
               <h2>{dayLabel(day)}</h2>
               <span className="tag">{selected.length}件</span>
@@ -146,7 +146,7 @@ function CalendarPage() {
                     ? "読み込み中…"
                     : calendar.isError
                       ? "予定を確認できません"
-                      : "この日の大会はありません"}
+                      : "この日のイベントはありません"}
                 </p>
                 {signedIn && day < today && (
                   <small>過去の日付には設定できません。</small>
@@ -198,8 +198,8 @@ function CalendarPage() {
                       <ConfirmAction
                         className="btn-quiet text-sm text-live"
                         disabled={cancel.isPending}
-                        heading="大会の予定を取り消す"
-                        description={`「${event.eventName}」の予定を取り消しますか？ この大会の登壇登録もすべて削除されます。`}
+                        heading="イベントの予定を取り消す"
+                        description={`「${event.eventName}」の予定を取り消しますか？ このイベントの登壇登録もすべて削除されます。`}
                         confirmLabel="取り消す"
                         onConfirm={() =>
                           cancel.mutate({
@@ -219,7 +219,7 @@ function CalendarPage() {
           {others.length > 0 && (
             <section className="panel">
               <div className="panel-heading">
-                <h2>同じ月のほかの大会</h2>
+                <h2>同じ月のほかのイベント</h2>
               </div>
               <div className="divide-y divide-line">
                 {others.map((event) => (

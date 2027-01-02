@@ -40,7 +40,7 @@ export function useComments(eventId: string) {
   return useQuery({
     queryKey: ["comments", eventId],
     queryFn: async ({ client, queryKey, signal }) => {
-      // 同一大会のコメントは追記のみ。最初に履歴を読み、以降は新着だけを取得する。
+      // 同一イベントのコメントは追記のみ。最初に履歴を読み、以降は新着だけを取得する。
       const history = client.getQueryData<CommentHistory>(queryKey) ?? [];
       const afterId = history.at(-1)?.id;
       const incoming = await getComments({

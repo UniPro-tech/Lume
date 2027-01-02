@@ -81,7 +81,7 @@ export function useRoom(eventId: string, { viewOnly = false } = {}) {
     } catch {
       if (signal.aborted) return;
       setError(
-        "配信に接続できません。大会の状態とLiveKitの接続先をご確認ください。",
+        "配信に接続できません。イベントの状態とLiveKitの接続先をご確認ください。",
       );
       await room.disconnect();
     } finally {

@@ -61,7 +61,7 @@ export async function changeSchedule(userId: string, command: ScheduleCommand) {
       if (command.type !== "create") {
         const state = await lockSchedule(tx, command.eventId);
         requireCondition(state.hostId === userId);
-        requireCondition(!state.live, "開催中の大会は変更・取り消しできません");
+        requireCondition(!state.live, "開催中のイベントは変更・取り消しできません");
         if (command.type === "delete") {
           await tx.delete(venue).where(eq(venue.eventId, command.eventId));
           return;
@@ -115,7 +115,7 @@ export async function changeSchedule(userId: string, command: ScheduleCommand) {
       error.cause.constraint === "no_overlapping_events"
     ) {
       throw new VenueError(
-        "他の大会と時間が重なっています。日時を変更してください",
+        "他のイベントと時間が重なっています。日時を変更してください",
       );
     }
     throw error;

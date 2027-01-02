@@ -153,8 +153,8 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
                 <ConfirmAction
                   className="btn-danger"
                   disabled={actions.busy}
-                  heading="大会を終了"
-                  description={`「${state.eventName}」を終了しますか？ 配信が停止し、この大会の登壇リストとコメントが削除されます。`}
+                  heading="イベントを終了"
+                  description={`「${state.eventName}」を終了しますか？ 配信が停止し、このイベントの登壇リストとコメントが削除されます。`}
                   confirmLabel="終了する"
                   onConfirm={async () => {
                     if (await actions.run({ type: "close" }))
@@ -162,7 +162,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
                   }}
                 >
                   <Square size={15} />
-                  大会を終了
+                  イベントを終了
                 </ConfirmAction>
               ) : (
                 <Button
@@ -174,7 +174,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
                   }}
                 >
                   <Play size={15} />
-                  大会を開始
+                  イベントを開始
                 </Button>
               ))}
           </div>
@@ -182,8 +182,8 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
         {showEvent && me.isHost && !live && !canStart && (
           <p>
             {current.live
-              ? "別の大会が開催中です。終了までお待ちください。"
-              : "開始日時になると、大会を開始できます。"}
+              ? "別のイベントが開催中です。終了までお待ちください。"
+              : "開始日時になると、イベントを開始できます。"}
           </p>
         )}
         {(offline || other.isError) && (
@@ -230,7 +230,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
           {unavailable ? (
             other.data === null ? (
               <div className="panel grid justify-items-center gap-3 p-8">
-                <p>この大会は終了したか、取り消されました。</p>
+                <p>このイベントは終了したか、取り消されました。</p>
                 <Link to="/calendar" className="font-semibold underline">
                   カレンダーに戻る
                 </Link>
@@ -241,12 +241,12 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
           ) : !calendar && !state.schedule ? (
             <section className="panel grid justify-items-center gap-4 px-5 py-12 text-center">
               <CalendarDays size={36} className="text-muted" />
-              <h1 className="text-xl">開催予定の大会はありません</h1>
+              <h1 className="text-xl">開催予定のイベントはありません</h1>
               <Link
                 to="/calendar"
                 className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#454542]"
               >
-                カレンダーで大会を設定
+                カレンダーでイベントを設定
               </Link>
             </section>
           ) : (

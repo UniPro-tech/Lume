@@ -59,7 +59,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     vi.unstubAllEnvs();
   });
 
-  describe("カレンダーの大会", () => {
+  describe("カレンダーのイベント", () => {
     const tomorrow = shiftDay(dayKey(new Date()), 1);
     const slot = (name: string, start: string, end: string) => ({
       name,
@@ -82,7 +82,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       ]);
     });
 
-    it("大会がなければ旧司会を含めて誰も司会にならず、会場の操作もできない", async () => {
+    it("イベントがなければ旧司会を含めて誰も司会にならず、会場の操作もできない", async () => {
       for (const id of ["host", "a", "b"]) {
         const empty = await api.readVenue(id);
         expect(empty).toMatchObject({
@@ -99,14 +99,14 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
         ).rejects.toThrow();
         await expect(run(id, { type: "sync" })).rejects.toThrow();
         await expect(api.join(id, eventId)).rejects.toThrow();
-        await expect(register(id, "大会未設定")).rejects.toThrow();
+        await expect(register(id, "イベント未設定")).rejects.toThrow();
       }
       expect(media.open).not.toHaveBeenCalled();
       expect(media.update).not.toHaveBeenCalled();
       expect(media.ticket).not.toHaveBeenCalled();
     });
 
-    it("複数の大会を指定して、それぞれに登壇登録できる", async () => {
+    it("複数のイベントを指定して、それぞれに登壇登録できる", async () => {
       await reserve("a", first);
       await reserve("b", second);
       const [early, later] = await list();
@@ -131,7 +131,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       });
     });
 
-    it("大会未設定の会場は DB でも開催中にできない", async () => {
+    it("イベント未設定の会場は DB でも開催中にできない", async () => {
       await expect(
         db.pool.query("update venue set live = true where id = 1"),
       ).rejects.toMatchObject({ constraint: "live_requires_schedule" });
@@ -163,7 +163,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       await expect(run("host", { type: "open" })).rejects.toThrow();
     });
 
-    it("同時予約と変更時の部分重複・包含を拒否し、終了直後から次の大会を開ける", async () => {
+    it("同時予約と変更時の部分重複・包含を拒否し、終了直後から次のイベントを開ける", async () => {
       const results = await Promise.allSettled([reserve("a"), reserve("b")]);
       expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
       expect(
@@ -209,7 +209,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       ).rejects.toThrow("過ぎています");
     });
 
-    it("開始が遅れた大会は時間を過ぎたら次の大会に会場を譲る", async () => {
+    it("開始が遅れたイベントは時間を過ぎたら次のイベントに会場を譲る", async () => {
       await reserve("a");
       await reserve("b", second);
       const [early, later] = await list();
@@ -238,7 +238,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       expect(media.open).not.toHaveBeenCalled();
     });
 
-    it("未開催のまま期限を過ぎた大会は主催者だけが登録と順番を保って延期できる", async () => {
+    it("未開催のまま期限を過ぎたイベントは主催者だけが登録と順番を保って延期できる", async () => {
       await scheduleNow("a");
       await register("b", "一人目");
       await register("host", "二人目");
@@ -263,7 +263,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       expect((await api.readVenue("a")).me.isHost).toBe(true);
     });
 
-    it("旧会場の登壇登録は新しい大会に表示されず、閉会しても残る", async () => {
+    it("旧会場の登壇登録は新しいイベントに表示されず、閉会しても残る", async () => {
       const legacy = await state();
       await db.pool.query(
         `insert into talk (event_id, user_id, title, position)
@@ -281,7 +281,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       ).toEqual([{ event_id: legacy.eventId, title: "旧登録" }]);
     });
 
-    it("主催者だけが編集・取り消しでき、その大会の登壇登録だけを削除する", async () => {
+    it("主催者だけが編集・取り消しでき、そのイベントの登壇登録だけを削除する", async () => {
       await reserve("a");
       await reserve("b", second);
       const [early, later] = await list();
@@ -373,7 +373,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       ]);
     });
 
-    it("大会ごとに司会・登壇・配信権限を分離し、閉会時に次の大会の登壇登録を残す", async () => {
+    it("イベントごとに司会・登壇・配信権限を分離し、閉会時に次のイベントの登壇登録を残す", async () => {
       await reserve("b", second);
       eventId = (await state()).eventId;
       await register("a", "次回の発表");
@@ -467,7 +467,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       await expect(run("a", { type: "close" })).rejects.toThrow("権限");
     });
 
-    it("終了予定時刻を過ぎても、開催中の大会の司会が閉会するまで次の大会を開けない", async () => {
+    it("終了予定時刻を過ぎても、開催中のイベントの司会が閉会するまで次のイベントを開けない", async () => {
       await scheduleNow();
       await register("b", "本日の発表");
       await run("host", { type: "open" });
@@ -484,7 +484,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       );
       const runNext = (operation: Operation) =>
         api.execute("a", { eventId: upcoming.eventId, operation });
-      await expect(runNext({ type: "open" })).rejects.toThrow("別の大会");
+      await expect(runNext({ type: "open" })).rejects.toThrow("別のイベント");
       expect(media.open).toHaveBeenCalledTimes(1);
       await expect(runNext({ type: "close" })).rejects.toThrow();
       await expect(run("a", { type: "close" })).rejects.toThrow("権限");
@@ -539,7 +539,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     expect(media.ticket).not.toHaveBeenCalled();
     expect(await api.readView()).toStrictEqual({
       eventId,
-      eventName: "UniProject LT大会",
+      eventName: "UniProject LTイベント",
       live: false,
       lastTalkId: null,
       talkTitle: null,
@@ -577,28 +577,28 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     await expect(api.join(null, eventId)).rejects.toThrow();
   });
 
-  it("司会だけが開会前と開催中に大会名を変更でき、次回には引き継がない", async () => {
+  it("司会だけが開会前と開催中にイベント名を変更でき、次回には引き継がない", async () => {
     await scheduleNow();
     const rename = (id: string, name: string) =>
       run(id, { type: "rename", name });
-    expect((await state()).eventName).toBe("UniProject LT大会");
+    expect((await state()).eventName).toBe("UniProject LTイベント");
     await expect(rename("a", "無効")).rejects.toThrow();
-    await rename("host", "冬のLT大会");
-    expect((await api.readVenue("a")).eventName).toBe("冬のLT大会");
+    await rename("host", "冬のLTイベント");
+    expect((await api.readVenue("a")).eventName).toBe("冬のLTイベント");
     await run("host", { type: "open" });
-    expect((await state()).eventName).toBe("冬のLT大会");
+    expect((await state()).eventName).toBe("冬のLTイベント");
     await expect(rename("b", "無効")).rejects.toThrow();
-    await rename("host", "第2回 冬のLT大会");
+    await rename("host", "第2回 冬のLTイベント");
     expect(await api.readVenue("b")).toMatchObject({
       eventId,
       live: true,
-      eventName: "第2回 冬のLT大会",
+      eventName: "第2回 冬のLTイベント",
     });
     expect(media.open).toHaveBeenCalledTimes(1);
     expect(media.close).not.toHaveBeenCalled();
     await run("host", { type: "close" });
     await expect(rename("host", "前回のタブ")).rejects.toThrow();
-    expect((await state()).eventName).toBe("UniProject LT大会");
+    expect((await state()).eventName).toBe("UniProject LTイベント");
   });
 
   it("複数登録、編集、並べ替え、キャンセルの権限を確認する", async () => {
@@ -697,7 +697,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     expect((await state()).live).toBe(true);
   });
 
-  it("旧司会も他の人が設定した大会では登壇者の権限だけを受け取る", async () => {
+  it("旧司会も他の人が設定したイベントでは登壇者の権限だけを受け取る", async () => {
     await scheduleNow("a");
     await register("host", "A");
     const [{ id }] = (await state()).talks;
