@@ -10,3 +10,11 @@ playwright-report/
 coverage/
 *.log
 .pnpm-store/
+
+# skills
+.agents/skills
+.agent/skills
+.claude/skills
+.cursor/skills
+.gemini/skills
+.github/skills
