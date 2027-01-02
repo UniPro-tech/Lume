@@ -41,6 +41,9 @@ function EventsPage() {
             </div>
           )}
           <section className="panel" aria-busy={upcoming.isFetching}>
+            {upcoming.isFetching && (
+              <p className="px-4 py-3">読み込み中...</p>
+            )}
             {upcoming.isSuccess && events.length === 0 && (
               <p className="px-4 py-3">開催予定のイベントはありません</p>
             )}
