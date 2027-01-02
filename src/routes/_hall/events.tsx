@@ -16,7 +16,7 @@ function EventsPage() {
   const selected = Route.useSearch().event;
   const calendar = useCalendar(dayKey(new Date()));
   const events = (calendar.data ?? [])
-    .filter((event) => !event.ended)
+    .filter((event) => event.live || !event.ended)
     .filter((event) => event.eventId !== state.eventId || !selected);
   const today = dayKey(new Date());
   return (
@@ -34,12 +34,7 @@ function EventsPage() {
           </div>
           <section className="panel">
             <div className="divide-y divide-line">
-              {events.length > 0 ? (
-                <div className="grid justify-items-center gap-1.5 px-4 py-19 text-center">
-                  <span className="text-muted">イベントはありません。</span>
-                </div>
-              ) : (
-                events.map((event) => (
+              {events.map((event) => (
                   <Link
                     key={event.eventId}
                     to="/events"
@@ -58,7 +53,7 @@ function EventsPage() {
                     </span>
                   </Link>
                 ))
-              )}
+              }
             </div>
           </section>
         </>
