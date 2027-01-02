@@ -22,7 +22,7 @@ import {
 import { ConfirmAction } from "@/components/Dialogs";
 import { ScheduleDialog } from "@/components/ScheduleDialog";
 import { useCalendar, useScheduleChange } from "@/hooks/useCalendar";
-import { HallContext, useEventTitle } from "@/hooks/useVenue";
+import { HallContext, useEventTitle } from "@/hooks/useEvent";
 
 export const Route = createFileRoute("/_hall/calendar")({
   component: CalendarPage,
@@ -64,7 +64,9 @@ function CalendarPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-[clamp(1.3rem,3vw,1.7rem)]">イベントカレンダー</h1>
+          <h1 className="text-[clamp(1.3rem,3vw,1.7rem)]">
+            イベントカレンダー
+          </h1>
           <p className="mt-1 text-xs sm:text-sm">日本時間（JST）</p>
         </div>
         {signedIn && (
@@ -180,7 +182,7 @@ function CalendarPage() {
                   )}
                   {signedIn && !event.ended && (
                     <Link
-                      to="/venue"
+                      to="/events"
                       search={{ event: event.eventId }}
                       className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white hover:bg-[#454542]"
                     >

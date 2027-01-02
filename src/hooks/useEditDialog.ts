@@ -1,6 +1,6 @@
 import type { Dialog } from "@base-ui/react/dialog";
 import { useRef, useState } from "react";
-import { type UserAction, useActions } from "./useVenue";
+import { type UserAction, useActions } from "./useEvent";
 
 export function useEditDialog(eventId: string) {
   const actionsRef = useRef<Dialog.Root.Actions>(null);

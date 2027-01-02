@@ -18,12 +18,19 @@ vi.mock("../src/server/livekit", () => ({
 
 describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", () => {
   let db: Awaited<ReturnType<typeof temporaryDatabase>>;
-  let api: typeof import("../src/server/venue");
+  let api: typeof import("../src/server/event");
   let calendar: typeof import("../src/server/calendar");
   let eventId: string;
+  const readEvent = async (userId: string, id?: string) => {
+    const result = await api.readEvent(userId, id);
+    if (!result) {
+      throw new Error(`イベントが存在しません: ${id ?? "current"}`);
+    }
+    return result;
+  };
   const run = (userId: string, operation: Operation) =>
     api.execute(userId, { eventId, operation });
-  const state = () => api.readVenue("host");
+  const state = () => readEvent("host");
   const fields = (title: string) => ({ title, description: "", link: "" });
   const register = (userId: string, title: string) =>
     run(userId, { type: "register", fields: fields(title) });
@@ -40,7 +47,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
   beforeAll(async () => {
     db = await temporaryDatabase();
     vi.stubEnv("DATABASE_URL", db.url);
-    api = await import("../src/server/venue");
+    api = await import("../src/server/event");
     calendar = await import("../src/server/calendar");
     await db.pool.query(`insert into "user" (id, name, username, email, is_host) values
       ('host','司会者','shared','host@example.org',true),
@@ -84,14 +91,14 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
 
     it("イベントがなければ旧司会を含めて誰も司会にならず、会場の操作もできない", async () => {
       for (const id of ["host", "a", "b"]) {
-        const empty = await api.readVenue(id);
+        const empty = await api.readEvent(id);
         expect(empty).toMatchObject({
           live: false,
           schedule: null,
           me: { isHost: false },
           talks: [],
         });
-        eventId = empty.eventId;
+        eventId = empty!.eventId;
         expect(await api.readEvent(id, eventId)).toBeNull();
         await expect(run(id, { type: "open" })).rejects.toThrow();
         await expect(
@@ -112,21 +119,21 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       const [early, later] = await list();
 
       eventId = later.eventId;
-      await expect(api.readEvent("a", later.eventId)).resolves.toMatchObject({
+      await expect(readEvent("a", later.eventId)).resolves.toMatchObject({
         eventId: later.eventId,
         talks: [],
       });
       await register("a", "午後の発表");
-      expect(await api.readEvent("a", later.eventId)).toMatchObject({
+      expect(await readEvent("a", later.eventId)).toMatchObject({
         talks: [{ title: "午後の発表" }],
       });
 
       eventId = early.eventId;
       await register("b", "昼の発表");
-      expect(await api.readEvent("b", early.eventId)).toMatchObject({
+      expect(await readEvent("b", early.eventId)).toMatchObject({
         talks: [{ title: "昼の発表" }],
       });
-      expect(await api.readEvent("b", later.eventId)).toMatchObject({
+      expect(await readEvent("b", later.eventId)).toMatchObject({
         talks: [{ title: "午後の発表" }],
       });
     });
@@ -139,13 +146,13 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
 
     it("最後の予定が取り消されるか、未開催で期限が過ぎると司会がいなくなる", async () => {
       await reserve("a");
-      const scheduled = await api.readVenue("a");
+      const scheduled = await readEvent("a");
       expect(scheduled.me.isHost).toBe(true);
       await calendar.changeSchedule("a", {
         type: "delete",
         eventId: scheduled.eventId,
       });
-      expect(await api.readVenue("a")).toMatchObject({
+      expect(await readEvent("a")).toMatchObject({
         schedule: null,
         me: { isHost: false },
       });
@@ -260,7 +267,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       ).rejects.toThrow("重なっています");
       await calendar.changeSchedule("a", update);
       expect(await state()).toMatchObject({ eventId, talks: before });
-      expect((await api.readVenue("a")).me.isHost).toBe(true);
+      expect((await readEvent("a")).me.isHost).toBe(true);
     });
 
     it("旧会場の登壇登録は新しいイベントに表示されず、閉会しても残る", async () => {
@@ -384,8 +391,8 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
         fields: { ...first, hostUser: "speaker" },
       });
       eventId = (await state()).eventId;
-      expect((await api.readEvent("a", nextId))?.me.isHost).toBe(false);
-      expect((await api.readVenue("a")).me.isHost).toBe(true);
+      expect((await readEvent("a", nextId))?.me.isHost).toBe(false);
+      expect((await readEvent("a")).me.isHost).toBe(true);
       expect((await state()).me.isHost).toBe(false);
       expect((await state()).talks).toEqual([]);
       await expect(
@@ -429,12 +436,12 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
       await expect(run("b", { type: "close" })).rejects.toThrow("権限");
       await run("a", { type: "close" });
       await expect(run("a", { type: "open" })).rejects.toThrow();
-      expect(await api.readVenue("b")).toMatchObject({
+      expect(await readEvent("b")).toMatchObject({
         eventId: nextId,
         me: { isHost: true },
         talks: [{ title: "次回の発表" }],
       });
-      expect((await api.readVenue("a")).me.isHost).toBe(false);
+      expect((await readEvent("a")).me.isHost).toBe(false);
       expect((await api.readView()).eventId).toBe(nextId);
 
       // 次回の開始時刻に進める。前回の司会にはマイク権限を引き継がない。
@@ -584,12 +591,12 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     expect((await state()).eventName).toBe("UniProject LTイベント");
     await expect(rename("a", "無効")).rejects.toThrow();
     await rename("host", "冬のLTイベント");
-    expect((await api.readVenue("a")).eventName).toBe("冬のLTイベント");
+    expect((await readEvent("a")).eventName).toBe("冬のLTイベント");
     await run("host", { type: "open" });
     expect((await state()).eventName).toBe("冬のLTイベント");
     await expect(rename("b", "無効")).rejects.toThrow();
     await rename("host", "第2回 冬のLTイベント");
-    expect(await api.readVenue("b")).toMatchObject({
+    expect(await readEvent("b")).toMatchObject({
       eventId,
       live: true,
       eventName: "第2回 冬のLTイベント",
@@ -608,7 +615,7 @@ describe.skipIf(!process.env.DATABASE_URL)("会場の管理（PostgreSQL）", ()
     const [first, second] = (await state()).talks;
     expect(first).not.toHaveProperty("userId");
     expect(first.mine).toBe(false);
-    expect((await api.readVenue("a")).talks[0].mine).toBe(true);
+    expect((await readEvent("a")).talks[0].mine).toBe(true);
     const id = first.id;
     await expect(run("b", { type: "cancel", id })).rejects.toThrow();
     await expect(

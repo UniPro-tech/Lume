@@ -19,11 +19,11 @@ import {
   X,
 } from "lucide-react";
 import { lazy, Suspense } from "react";
-import { getEvent, type Venue } from "@/api";
+import { type Event, getEvent } from "@/api";
 import { Brand, Loading, Logout } from "@/components/Account";
 import { ConfirmAction } from "@/components/Dialogs";
 import { EventName } from "@/components/EventName";
-import { HallContext, useActions, useVenue } from "@/hooks/useVenue";
+import { HallContext, useActions, useEvent } from "@/hooks/useEvent";
 
 const Stage = lazy(() =>
   import("@/components/Stage").then((m) => ({ default: m.Stage })),
@@ -32,11 +32,12 @@ const Stage = lazy(() =>
 export const Route = createFileRoute("/_hall")({ component: HallLayout });
 
 function HallLayout() {
-  const query = useVenue();
+  const query = useEvent();
   const router = useRouter();
-  if (!query.data) return <Loading query={query} />;
-  const { state } = query.data;
-  if (!state) {
+  if (query.isPending) return <Loading query={query} />;
+  const data = query.data?.state;
+  if (query.isError && !data) return <Loading query={query} />;
+  if (!data) {
     const { pathname: path, search } = router.state.location;
     if (path === "/calendar") {
       return (
@@ -60,21 +61,22 @@ function HallLayout() {
       );
     }
     const next = path === "/live" ? path : undefined;
-    const event = path === "/venue" ? search.event : undefined;
+    const event = path === "/events" ? search.event : undefined;
     return <Navigate to="/login" search={{ next, event }} replace />;
   }
-  return <Hall key={state.me.id} current={state} offline={query.isError} />;
+  return <Hall key={data.me.id} current={data} offline={query.isError} />;
 }
 
-function Hall({ current, offline }: { current: Venue; offline: boolean }) {
+function Hall({ current, offline }: { current: Event; offline: boolean }) {
   const navigate = Route.useNavigate();
   const path = useLocation({ select: (location) => location.pathname });
   const onLivePage = path === "/live";
-  const calendar = path === "/calendar";
-  const event = useSearch({ from: "/_hall/venue", shouldThrow: false })?.event;
+  const onCalendarPage = path === "/calendar";
+  const event = useSearch({ from: "/_hall/events", shouldThrow: false })?.event;
+  const onEventsListPage = path === "/events" && !event;
   const selected = event !== current.eventId ? event : undefined;
   const other = useQuery({
-    queryKey: ["venue", selected],
+    queryKey: ["event", selected],
     queryFn: selected
       ? ({ signal }) => getEvent({ data: { eventId: selected }, signal })
       : skipToken,
@@ -87,7 +89,8 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
   const eventActions = useActions(eventId);
   const actions = selected ? eventActions : streamActions;
   const unavailable = selected && !other.data;
-  const showEvent = !calendar && !unavailable && !!state.schedule;
+  const showEvent =
+    !onCalendarPage && !onEventsListPage && !unavailable && !!state.schedule;
   const canStart = !current.live && state.schedule?.canStart;
   return (
     <HallContext value={{ state, actions }}>
@@ -95,7 +98,9 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
         <div className="mx-auto min-h-[70px] w-[92%] max-w-[1180px] grid grid-cols-3 items-center">
           <div className="flex justify-self-start gap-1.5 sm:gap-4">
             <Brand size="sm" />
-            {(showEvent || (calendar && current.live)) && (
+            {((!onEventsListPage && !onCalendarPage && !unavailable) ||
+              onLivePage ||
+              current.live) && (
               <span
                 data-live={live}
                 className="tag flex items-center gap-1.5 rounded-full data-[live=true]:bg-live-soft data-[live=true]:text-live"
@@ -113,13 +118,13 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
               <CalendarDays size={17} />
               カレンダー
             </Link>
-            <Link to="/venue" className="nav-link">
+            <Link to="/events" className="nav-link">
               <ListOrdered size={17} />
-              会場
+              イベント
             </Link>
             <Link to="/live" className="nav-link">
               <Radio size={17} />
-              配信
+              会場
             </Link>
           </nav>
           <div className="flex items-center gap-1.5 sm:gap-2.5 justify-self-end">
@@ -158,7 +163,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
                   confirmLabel="終了する"
                   onConfirm={async () => {
                     if (await actions.run({ type: "close" }))
-                      await navigate({ to: "/venue", replace: true });
+                      await navigate({ to: "/events", replace: true });
                   }}
                 >
                   <Square size={15} />
@@ -189,7 +194,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
         {(offline || other.isError) && (
           <p role="alert">接続が不安定です。会場の情報を再取得しています。</p>
         )}
-        {!calendar && actions.error && (
+        {!onCalendarPage && actions.error && (
           <div className="flex items-center justify-between gap-2" role="alert">
             {actions.error}
             <Button
@@ -238,7 +243,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
             ) : (
               <Loading query={other} />
             )
-          ) : !calendar && !state.schedule ? (
+          ) : !onCalendarPage && !onEventsListPage && !state.schedule ? (
             <section className="panel grid justify-items-center gap-4 px-5 py-12 text-center">
               <CalendarDays size={36} className="text-muted" />
               <h1 className="text-xl">開催予定のイベントはありません</h1>
@@ -250,7 +255,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
               </Link>
             </section>
           ) : (
-            <Outlet key={calendar ? "calendar" : eventId} />
+            <Outlet key={onCalendarPage ? "calendar" : eventId} />
           )}
         </div>
       </main>

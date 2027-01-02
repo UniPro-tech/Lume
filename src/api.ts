@@ -8,6 +8,7 @@ import {
   commandInput,
   commentsInput,
   eventInput,
+  eventStrictInput,
   scheduleCommand,
 } from "./model";
 import { auth, configured } from "./server/auth";
@@ -15,6 +16,7 @@ import {
   changeSchedule,
   readCalendar,
   readHostCandidates,
+  readUpcomingEvents,
 } from "./server/calendar";
 import {
   execute,
@@ -22,10 +24,9 @@ import {
   readComments,
   readDanmaku,
   readEvent,
-  readVenue,
   readView,
   VenueError,
-} from "./server/venue";
+} from "./server/event";
 
 const protectResponse = createMiddleware({ type: "function" }).server(
   async ({ next, serverFnMeta }) => {
@@ -55,14 +56,21 @@ async function requireUser() {
   return id;
 }
 
-export const getVenue = api({ method: "GET" }).handler(async () => {
+export const getCurrentEvent = api({ method: "GET" }).handler(async () => {
   const id = await currentUser();
-  return { configured, state: id ? await readVenue(id) : null };
+  if (!id) return { configured, state: null };
+  const state = await readEvent(id);
+  if (!state) throw new VenueError("会場の情報を取得できません");
+  return { configured, state };
 });
 
 export const getEvent = api({ method: "GET" })
-  .validator(eventInput)
-  .handler(async ({ data }) => readEvent(await requireUser(), data.eventId));
+  .validator(eventInput.optional())
+  .handler(async ({ data }) => readEvent(await requireUser(), data?.eventId));
+
+export const getUpcomingEvents = api({ method: "GET" }).handler(async () =>
+  readUpcomingEvents(await requireUser()),
+);
 
 export const getCalendar = api({ method: "GET" })
   .validator(calendarInput)
@@ -99,25 +107,25 @@ export const updateCalendar = api({ method: "POST" })
   .handler(({ data }) => perform((userId) => changeSchedule(userId, data)));
 
 export const getTicket = api({ method: "POST" })
-  .validator(eventInput)
+  .validator(eventStrictInput)
   .handler(async ({ data }) => join(await requireUser(), data.eventId));
 
 export const getView = api({ method: "GET" }).handler(() => readView());
 
 export const getDanmaku = api({ method: "GET" })
-  .validator(eventInput)
+  .validator(eventStrictInput)
   .handler(async ({ data }) => {
     return readDanmaku(data.eventId);
   });
 
 // ログイン済みのタブから開いても /view では受信専用の接続を発行する。
 export const getViewTicket = api({ method: "POST" })
-  .validator(eventInput)
+  .validator(eventStrictInput)
   .handler(({ data }) => join(null, data.eventId));
 
 export type ViewState = Awaited<ReturnType<typeof getView>>;
-export type Venue = NonNullable<Awaited<ReturnType<typeof getVenue>>["state"]>;
-export type Talk = Venue["talks"][number];
+export type Event = NonNullable<Awaited<ReturnType<typeof getEvent>>>;
+export type Talk = Event["talks"][number];
 export type CalendarEvent = Awaited<ReturnType<typeof getCalendar>>[number];
 export type HostCandidate = Awaited<
   ReturnType<typeof getHostCandidates>

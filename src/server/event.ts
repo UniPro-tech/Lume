@@ -32,14 +32,8 @@ export const currentOrUpcoming = or(
 const available = or(currentOrUpcoming, isNull(venue.hostId));
 const priority = [desc(venue.live), venue.startsAt];
 
-export async function readVenue(userId: string) {
-  const state = await readEvent(userId);
-  requireCondition(state, changed);
-  return state;
-}
-
-export function readEvent(userId: string, eventId?: string) {
-  return db.transaction(
+export async function readEvent(userId: string, eventId?: string) {
+  const data = await db.transaction(
     async (tx) => {
       const [event] = await tx
         .select({ state: venue, hostName: user.name })
@@ -81,6 +75,7 @@ export function readEvent(userId: string, eventId?: string) {
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
+  return data;
 }
 
 export function readComments(eventId: string, afterId = 0) {

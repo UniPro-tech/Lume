@@ -2,7 +2,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Field } from "@base-ui/react/field";
 import type { Talk } from "../api";
 import { useEditDialog } from "../hooks/useEditDialog";
-import { useHall } from "../hooks/useVenue";
+import { useHall } from "../hooks/useEvent";
 import {
   DESCRIPTION_LIMIT,
   isPending,

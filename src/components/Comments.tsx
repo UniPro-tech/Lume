@@ -2,7 +2,7 @@ import { Button } from "@base-ui/react/button";
 import { Input } from "@base-ui/react/input";
 import { MessageCircle, Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useActions, useComments } from "../hooks/useVenue";
+import { useActions, useComments } from "../hooks/useEvent";
 import { COMMENT_LIMIT, commentBody } from "../model";
 
 export function Comments({ eventId }: { eventId: string }) {

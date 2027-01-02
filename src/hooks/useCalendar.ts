@@ -1,11 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCalendar, getHostCandidates, updateCalendar } from "../api";
+import {
+  getCalendar,
+  getHostCandidates,
+  getUpcomingEvents,
+  updateCalendar,
+} from "../api";
 import type { ScheduleCommand } from "../model";
 
 export function useCalendar(from: string) {
   return useQuery({
     queryKey: ["calendar", from],
     queryFn: ({ signal }) => getCalendar({ data: { from }, signal }),
+    refetchInterval: 10_000,
+    gcTime: 0,
+  });
+}
+
+export function useUpcomingEvents(enabled: boolean) {
+  return useQuery({
+    queryKey: ["calendar", "upcoming"],
+    queryFn: ({ signal }) => getUpcomingEvents({ signal }),
+    enabled,
     refetchInterval: 10_000,
     gcTime: 0,
   });
@@ -31,7 +46,7 @@ export function useScheduleChange(onSuccess?: (data: ScheduleCommand) => void) {
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ["calendar"] }),
-        client.invalidateQueries({ queryKey: ["venue"] }),
+        client.invalidateQueries({ queryKey: ["event"] }),
       ]),
   });
 }

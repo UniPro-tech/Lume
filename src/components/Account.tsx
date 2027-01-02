@@ -32,7 +32,10 @@ export function Loading({
     <main className="grid min-h-svh content-center justify-items-center gap-3">
       <Brand />
       {query.isError && (
-        <Button onClick={() => query.refetch()}>会場に再接続</Button>
+        <>
+          <p role="alert">会場の情報を取得できませんでした。</p>
+          <Button onClick={() => query.refetch()}>会場に再接続</Button>
+        </>
       )}
     </main>
   );
@@ -42,13 +45,12 @@ type LoginProps = {
   configured: boolean;
   next?: "/live" | "/calendar";
   event?: string;
+  signInFailed: boolean;
 };
 
-export function Login({ configured, next, event }: LoginProps) {
+export function Login({ configured, next, event, signInFailed }: LoginProps) {
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(() =>
-    new URLSearchParams(window.location.search).has("error"),
-  );
+  const [failed, setFailed] = useState(signInFailed);
   async function signIn() {
     setPending(true);
     setFailed(false);
@@ -58,7 +60,7 @@ export function Login({ configured, next, event }: LoginProps) {
       else if (event) retry.set("event", event);
       const result = await auth.signIn.social({
         provider: "unique",
-        callbackURL: next ?? (event ? `/venue?event=${event}` : "/venue"),
+        callbackURL: next ?? (event ? `/events?event=${event}` : "/events"),
         errorCallbackURL: retry.size ? `/login?${retry}` : "/login",
       });
       if (result.error) setFailed(true);

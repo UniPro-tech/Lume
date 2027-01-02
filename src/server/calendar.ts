@@ -5,13 +5,19 @@ import {
   gt,
   isNotNull,
   lt,
+  type SQL,
   sql,
 } from "drizzle-orm";
 import { fromJapanTime, shiftDay } from "../calendar";
 import type { ScheduleCommand } from "../model";
 import { db } from "./db";
+import {
+  currentOrUpcoming,
+  lockSchedule,
+  requireCondition,
+  VenueError,
+} from "./event";
 import { user, venue } from "./schema";
-import { lockSchedule, requireCondition, VenueError } from "./venue";
 
 export function readHostCandidates() {
   // 表示名が同じでも選べるよう、ユーザー名で一人に特定できる候補だけを返す。
@@ -27,9 +33,23 @@ export function readHostCandidates() {
     .orderBy(user.username);
 }
 
-export async function readCalendar(userId: string | undefined, from: string) {
+export function readCalendar(userId: string | undefined, from: string) {
   const start = fromJapanTime(`${from}T00:00`);
   const end = fromJapanTime(`${shiftDay(from, 42)}T00:00`);
+  return readScheduledEvents(
+    userId,
+    and(lt(venue.startsAt, end), gt(venue.endsAt, start)),
+  );
+}
+
+export function readUpcomingEvents(userId: string) {
+  return readScheduledEvents(userId, currentOrUpcoming);
+}
+
+async function readScheduledEvents(
+  userId: string | undefined,
+  condition: SQL | undefined,
+) {
   const events = await db
     .select({
       eventId: venue.eventId,
@@ -46,7 +66,7 @@ export async function readCalendar(userId: string | undefined, from: string) {
     })
     .from(venue)
     .innerJoin(user, eq(user.id, venue.hostId))
-    .where(and(lt(venue.startsAt, end), gt(venue.endsAt, start)))
+    .where(condition)
     .orderBy(venue.startsAt);
   return events.map(({ startsAt, endsAt, ...event }) => {
     requireCondition(startsAt && endsAt);
@@ -61,7 +81,10 @@ export async function changeSchedule(userId: string, command: ScheduleCommand) {
       if (command.type !== "create") {
         const state = await lockSchedule(tx, command.eventId);
         requireCondition(state.hostId === userId);
-        requireCondition(!state.live, "開催中のイベントは変更・取り消しできません");
+        requireCondition(
+          !state.live,
+          "開催中のイベントは変更・取り消しできません",
+        );
         if (command.type === "delete") {
           await tx.delete(venue).where(eq(venue.eventId, command.eventId));
           return;

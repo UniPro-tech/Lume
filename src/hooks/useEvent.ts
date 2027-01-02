@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect } from "react";
 import {
+  type Event,
   getComments,
+  getCurrentEvent,
   getDanmaku,
-  getVenue,
   getView,
   runCommand,
-  type Venue,
 } from "../api";
 import type { Operation } from "../model";
 
@@ -23,13 +23,13 @@ export function useEventTitle(name: string) {
   }, [name]);
 }
 
-export function useVenue() {
+export function useEvent() {
   return useQuery({
-    queryKey: ["venue"],
-    queryFn: ({ signal }) => getVenue({ signal }),
+    queryKey: ["event"],
+    queryFn: ({ signal }) => getCurrentEvent({ signal }),
     gcTime: 0,
     refetchInterval: ({ state }) => {
-      if (state.data?.state === null) return false;
+      if (state.data?.state === null && !state.error) return false;
       return state.data?.state?.live ? 2000 : 5000;
     },
     refetchIntervalInBackground: true,
@@ -77,7 +77,7 @@ export function useDanmaku(eventId: string) {
 export function useActions(eventId: string) {
   const client = useQueryClient();
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationKey: ["venue", eventId],
+    mutationKey: ["event", eventId],
     mutationFn: async (operation: UserAction) => {
       const result = await runCommand({ data: { eventId, operation } });
       if (result.error) throw new Error(result.error);
@@ -85,7 +85,7 @@ export function useActions(eventId: string) {
     onSettled: (_, __, operation) =>
       client.invalidateQueries({
         queryKey:
-          operation.type === "comment" ? ["comments", eventId] : ["venue"],
+          operation.type === "comment" ? ["comments", eventId] : ["event"],
       }),
   });
   return {
@@ -103,7 +103,7 @@ export function useActions(eventId: string) {
 export type Actions = ReturnType<typeof useActions>;
 
 export const HallContext = createContext<{
-  state: Venue;
+  state: Event;
   actions: Actions;
 } | null>(null);
 
