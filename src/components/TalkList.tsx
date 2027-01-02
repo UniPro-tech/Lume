@@ -11,7 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
-import { useHall } from "../hooks/useVenue";
+import { useHall } from "../hooks/useEvent";
 import { isPending } from "../model";
 import { ConfirmAction } from "./Dialogs";
 import { TalkDialog } from "./TalkDialog";

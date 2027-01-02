@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { getDanmaku } from "@/api";
-import { useDanmaku } from "@/hooks/useVenue";
+import { useDanmaku } from "@/hooks/useEvent";
 import { DanmakuRenderer } from "./renderer";
 
 export function Danmaku({ eventId }: { eventId: string }) {

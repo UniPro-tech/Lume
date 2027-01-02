@@ -19,11 +19,11 @@ import {
   X,
 } from "lucide-react";
 import { lazy, Suspense } from "react";
-import { getEvent, type Venue } from "@/api";
+import { type Event, getEvent } from "@/api";
 import { Brand, Loading, Logout } from "@/components/Account";
 import { ConfirmAction } from "@/components/Dialogs";
 import { EventName } from "@/components/EventName";
-import { HallContext, useActions, useEvent } from "@/hooks/useVenue";
+import { HallContext, useActions, useEvent } from "@/hooks/useEvent";
 
 const Stage = lazy(() =>
   import("@/components/Stage").then((m) => ({ default: m.Stage })),
@@ -60,21 +60,21 @@ function HallLayout() {
       );
     }
     const next = path === "/live" ? path : undefined;
-    const event = path === "/venue" ? search.event : undefined;
+    const event = path === "/events" ? search.event : undefined;
     return <Navigate to="/login" search={{ next, event }} replace />;
   }
   return <Hall key={data.me.id} current={data} offline={query.isError} />;
 }
 
-function Hall({ current, offline }: { current: Venue; offline: boolean }) {
+function Hall({ current, offline }: { current: Event; offline: boolean }) {
   const navigate = Route.useNavigate();
   const path = useLocation({ select: (location) => location.pathname });
   const onLivePage = path === "/live";
   const calendar = path === "/calendar";
-  const event = useSearch({ from: "/_hall/venue", shouldThrow: false })?.event;
+  const event = useSearch({ from: "/_hall/events", shouldThrow: false })?.event;
   const selected = event !== current.eventId ? event : undefined;
   const other = useQuery({
-    queryKey: ["venue", selected],
+    queryKey: ["event", selected],
     queryFn: selected
       ? ({ signal }) => getEvent({ data: { eventId: selected }, signal })
       : skipToken,
@@ -113,9 +113,9 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
               <CalendarDays size={17} />
               カレンダー
             </Link>
-            <Link to="/venue" className="nav-link">
+            <Link to="/events" className="nav-link">
               <ListOrdered size={17} />
-              会場
+              イベント
             </Link>
             <Link to="/live" className="nav-link">
               <Radio size={17} />
@@ -158,7 +158,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
                   confirmLabel="終了する"
                   onConfirm={async () => {
                     if (await actions.run({ type: "close" }))
-                      await navigate({ to: "/venue", replace: true });
+                      await navigate({ to: "/events", replace: true });
                   }}
                 >
                   <Square size={15} />

@@ -22,7 +22,7 @@ import {
 import { ConfirmAction } from "@/components/Dialogs";
 import { ScheduleDialog } from "@/components/ScheduleDialog";
 import { useCalendar, useScheduleChange } from "@/hooks/useCalendar";
-import { HallContext, useEventTitle } from "@/hooks/useVenue";
+import { HallContext, useEventTitle } from "@/hooks/useEvent";
 
 export const Route = createFileRoute("/_hall/calendar")({
   component: CalendarPage,
@@ -182,7 +182,7 @@ function CalendarPage() {
                   )}
                   {signedIn && !event.ended && (
                     <Link
-                      to="/venue"
+                      to="/events"
                       search={{ event: event.eventId }}
                       className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white hover:bg-[#454542]"
                     >

@@ -14,8 +14,8 @@ import { Route as HallRouteRouteImport } from './routes/_hall/route'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ViewRouteImport } from './routes/view'
 import { Route as HallCalendarRouteImport } from './routes/_hall/calendar'
+import { Route as HallEventsRouteImport } from './routes/_hall/events'
 import { Route as HallLiveRouteImport } from './routes/_hall/live'
-import { Route as HallVenueRouteImport } from './routes/_hall/venue'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -42,14 +42,14 @@ const HallCalendarRoute = HallCalendarRouteImport.update({
   path: '/calendar',
   getParentRoute: () => HallRouteRoute,
 } as any)
+const HallEventsRoute = HallEventsRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => HallRouteRoute,
+} as any)
 const HallLiveRoute = HallLiveRouteImport.update({
   id: '/live',
   path: '/live',
-  getParentRoute: () => HallRouteRoute,
-} as any)
-const HallVenueRoute = HallVenueRouteImport.update({
-  id: '/venue',
-  path: '/venue',
   getParentRoute: () => HallRouteRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -63,8 +63,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
   '/calendar': typeof HallCalendarRoute
+  '/events': typeof HallEventsRoute
   '/live': typeof HallLiveRoute
-  '/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
@@ -72,8 +72,8 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
   '/calendar': typeof HallCalendarRoute
+  '/events': typeof HallEventsRoute
   '/live': typeof HallLiveRoute
-  '/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -83,17 +83,17 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/view': typeof ViewRoute
   '/_hall/calendar': typeof HallCalendarRoute
+  '/_hall/events': typeof HallEventsRoute
   '/_hall/live': typeof HallLiveRoute
-  '/_hall/venue': typeof HallVenueRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/view' | '/calendar' | '/live' | '/venue' | '/api/auth/$'
+    '/' | '/login' | '/view' | '/calendar' | '/events' | '/live' | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/login' | '/view' | '/calendar' | '/live' | '/venue' | '/api/auth/$'
+    '/' | '/login' | '/view' | '/calendar' | '/events' | '/live' | '/api/auth/$'
   id:
     | '__root__'
     | '/'
@@ -101,8 +101,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/view'
     | '/_hall/calendar'
+    | '/_hall/events'
     | '/_hall/live'
-    | '/_hall/venue'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
@@ -151,18 +151,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HallCalendarRouteImport
       parentRoute: typeof HallRouteRoute
     }
+    '/_hall/events': {
+      id: '/_hall/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof HallEventsRouteImport
+      parentRoute: typeof HallRouteRoute
+    }
     '/_hall/live': {
       id: '/_hall/live'
       path: '/live'
       fullPath: '/live'
       preLoaderRoute: typeof HallLiveRouteImport
-      parentRoute: typeof HallRouteRoute
-    }
-    '/_hall/venue': {
-      id: '/_hall/venue'
-      path: '/venue'
-      fullPath: '/venue'
-      preLoaderRoute: typeof HallVenueRouteImport
       parentRoute: typeof HallRouteRoute
     }
     '/api/auth/$': {
@@ -177,14 +177,14 @@ declare module '@tanstack/react-router' {
 
 interface HallRouteRouteChildren {
   HallCalendarRoute: typeof HallCalendarRoute
+  HallEventsRoute: typeof HallEventsRoute
   HallLiveRoute: typeof HallLiveRoute
-  HallVenueRoute: typeof HallVenueRoute
 }
 
 const HallRouteRouteChildren: HallRouteRouteChildren = {
   HallCalendarRoute: HallCalendarRoute,
+  HallEventsRoute: HallEventsRoute,
   HallLiveRoute: HallLiveRoute,
-  HallVenueRoute: HallVenueRoute,
 }
 
 const HallRouteRouteWithChildren = HallRouteRoute._addFileChildren(

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Radio } from "lucide-react";
 import { Comments } from "../../components/Comments";
 import { TalkList } from "../../components/TalkList";
-import { useHall } from "../../hooks/useVenue";
+import { useHall } from "../../hooks/useEvent";
 
 export const Route = createFileRoute("/_hall/live")({ component: LivePage });
 

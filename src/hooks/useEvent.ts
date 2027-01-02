@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect } from "react";
 import {
+  type Event,
   getComments,
   getDanmaku,
   getEvent,
   getView,
   runCommand,
-  type Venue,
 } from "../api";
 import type { Operation } from "../model";
 
@@ -103,7 +103,7 @@ export function useActions(eventId: string) {
 export type Actions = ReturnType<typeof useActions>;
 
 export const HallContext = createContext<{
-  state: Venue;
+  state: Event;
   actions: Actions;
 } | null>(null);
 

@@ -3,7 +3,7 @@ import { Field } from "@base-ui/react/field";
 import { CalendarDays, Pencil, UserRound } from "lucide-react";
 import { formatPeriod } from "../calendar";
 import { useEditDialog } from "../hooks/useEditDialog";
-import { useEventTitle, useHall } from "../hooks/useVenue";
+import { useEventTitle, useHall } from "../hooks/useEvent";
 import { EVENT_NAME_LIMIT, eventName } from "../model";
 import { DialogActions, DialogContent } from "./Dialogs";
 

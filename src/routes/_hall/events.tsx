@@ -1,16 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
-import { dayKey, formatPeriod } from "../../calendar";
-import { TalkList } from "../../components/TalkList";
-import { useCalendar } from "../../hooks/useCalendar";
-import { useHall } from "../../hooks/useVenue";
+import { dayKey, formatPeriod } from "@/calendar";
+import { TalkList } from "@/components/TalkList";
+import { useCalendar } from "@/hooks/useCalendar";
+import { useHall } from "@/hooks/useEvent";
 
-export const Route = createFileRoute("/_hall/venue")({
+export const Route = createFileRoute("/_hall/events")({
   validateSearch: z.object({ event: z.uuid().optional().catch(undefined) }),
-  component: VenuePage,
+  component: EventsPage,
 });
 
-function VenuePage() {
+function EventsPage() {
   const { state } = useHall();
   const selected = Route.useSearch().event;
   const calendar = useCalendar(dayKey(new Date()));
@@ -22,7 +22,7 @@ function VenuePage() {
       {!calendar.isError && events.length > 0 && (
         <section className="panel">
           <div className="panel-heading">
-            <h2>会場一覧</h2>
+            <h2>イベント一覧</h2>
             <span className="tag">{events.length + (selected ? 1 : 0)}件</span>
           </div>
           <div className="divide-y divide-line">
@@ -44,7 +44,7 @@ function VenuePage() {
             ).map((event) => (
               <Link
                 key={event.eventId}
-                to="/venue"
+                to="/events"
                 search={{ event: event.eventId }}
                 className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm hover:bg-subtle sm:px-5"
               >

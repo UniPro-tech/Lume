@@ -1,8 +1,8 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { useSsoConfigured } from "@/hooks/useAuth";
-import { Loading, Login } from "../components/Account";
-import { useEvent } from "../hooks/useVenue";
+import { Loading, Login } from "@/components/Account";
+import { useEvent } from "@/hooks/useEvent";
 
 // ログイン後はアプリ内の既知の画面だけに戻す。
 export const Route = createFileRoute("/login")({
@@ -20,7 +20,7 @@ function LoginPage() {
   if (!query.data || !ssoQuery.data) return <Loading query={query} />;
   if (query.data) {
     if (next) return <Navigate to={next} replace />;
-    return <Navigate to="/venue" search={{ event }} replace />;
+    return <Navigate to="/events" search={{ event }} replace />;
   }
   return (
     <Login configured={ssoQuery.data.configured} next={next} event={event} />

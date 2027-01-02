@@ -13,11 +13,11 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Danmaku } from "@/components/Danmaku";
-import type { Venue } from "../api";
+import type { Event } from "../api";
 import { useDevices } from "../hooks/useDevices";
+import type { Actions } from "../hooks/useEvent";
 import { reactions, useReactions } from "../hooks/useReactions";
 import { useRoom } from "../hooks/useRoom";
-import type { Actions } from "../hooks/useVenue";
 import { Audio, HostAnnouncement, ReactionBursts, Video } from "./Media";
 import { MicrophoneSelect } from "./MicrophoneSelect";
 
@@ -103,7 +103,7 @@ export function Stage({
   actions,
   compact,
 }: {
-  state: Venue;
+  state: Event;
   actions: Actions;
   compact: boolean;
 }) {

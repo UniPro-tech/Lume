@@ -70,7 +70,7 @@ export async function login(page: Page, user: string, path = "/") {
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
   await button(page, "UniQUEでログイン").click();
   await link(page, user).click();
-  await expect(page).toHaveURL(path === "/" ? "/venue" : path);
+  await expect(page).toHaveURL(path === "/" ? "/events" : path);
   await expect(
     page.getByRole("banner").getByText(user, { exact: true }),
   ).toBeVisible();

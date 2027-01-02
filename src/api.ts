@@ -115,8 +115,8 @@ export const getViewTicket = api({ method: "POST" })
   .handler(({ data }) => join(null, data.eventId));
 
 export type ViewState = Awaited<ReturnType<typeof getView>>;
-export type Venue = NonNullable<Awaited<ReturnType<typeof getEvent>>>;
-export type Talk = Venue["talks"][number];
+export type Event = NonNullable<Awaited<ReturnType<typeof getEvent>>>;
+export type Talk = Event["talks"][number];
 export type CalendarEvent = Awaited<ReturnType<typeof getCalendar>>[number];
 export type HostCandidate = Awaited<
   ReturnType<typeof getHostCandidates>

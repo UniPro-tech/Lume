@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 import type { ViewState } from "../api";
 import { Loading } from "../components/Account";
-import { useEventTitle, useView } from "../hooks/useVenue";
+import { useEventTitle, useView } from "../hooks/useEvent";
 
 const ViewStream = lazy(() =>
   import("../components/ViewStream").then((m) => ({ default: m.ViewStream })),
