@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/UniPro-tech/Lume/compare/v0.7.9...v0.8.0) (2027-01-02)
+
+
+### Features
+
+* **events:** 配信ページを会場ページとしイベント一覧機能・イベント詳細ページと完全に分離 ([#82](https://github.com/UniPro-tech/Lume/issues/82)) ([65955cb](https://github.com/UniPro-tech/Lume/commit/65955cb010d5e14fbcf06f2c7cde12428af2dd3d))
+
 ## [0.7.9](https://github.com/UniPro-tech/Lume/compare/v0.7.8...v0.7.9) (2027-01-02)
 
 
