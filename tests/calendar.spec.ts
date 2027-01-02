@@ -58,7 +58,7 @@ test("ログインに失敗しても再試行でカレンダーや指定した�
   );
   for (const path of [
     "/calendar",
-    `/venue?event=${rows[0].event_id}`,
+    `/events?event=${rows[0].event_id}`,
     "/live",
   ]) {
     const page = await browser.newPage();
@@ -82,6 +82,22 @@ test("ログインに失敗しても再試行でカレンダーや指定した�
       await page.close();
     }
   }
+});
+
+test("42日より先のイベントも一覧から詳細を開ける", async ({
+  page,
+  database,
+}) => {
+  await login(page, "host");
+  const { rows } = await database.pool.query(
+    `insert into venue (event_name, host_id, starts_at, ends_at)
+     select '遠い予定', id, now() + interval '43 days', now() + interval '43 days 1 hour'
+     from "user" returning event_id`,
+  );
+  await page.reload();
+  await page.getByRole("link", { name: /遠い予定/ }).click();
+  await expect(page).toHaveURL(`/events?event=${rows[0].event_id}`);
+  await expect(page.getByRole("heading", { name: "遠い予定" })).toBeVisible();
 });
 
 test("イベントの切り替えでエラーを消し、未開催のイベントは登録を残して再設定できる", async ({

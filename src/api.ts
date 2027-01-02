@@ -16,6 +16,7 @@ import {
   changeSchedule,
   readCalendar,
   readHostCandidates,
+  readUpcomingEvents,
 } from "./server/calendar";
 import {
   execute,
@@ -55,13 +56,21 @@ async function requireUser() {
   return id;
 }
 
-export const checkSsoConfigured = api({ method: "GET" }).handler(async () => {
-  return { configured };
+export const getCurrentEvent = api({ method: "GET" }).handler(async () => {
+  const id = await currentUser();
+  if (!id) return { configured, state: null };
+  const state = await readEvent(id);
+  if (!state) throw new VenueError("会場の情報を取得できません");
+  return { configured, state };
 });
 
 export const getEvent = api({ method: "GET" })
   .validator(eventInput.optional())
   .handler(async ({ data }) => readEvent(await requireUser(), data?.eventId));
+
+export const getUpcomingEvents = api({ method: "GET" }).handler(async () =>
+  readUpcomingEvents(await requireUser()),
+);
 
 export const getCalendar = api({ method: "GET" })
   .validator(calendarInput)

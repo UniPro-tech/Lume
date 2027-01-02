@@ -3,8 +3,8 @@ import { createContext, useContext, useEffect } from "react";
 import {
   type Event,
   getComments,
+  getCurrentEvent,
   getDanmaku,
-  getEvent,
   getView,
   runCommand,
 } from "../api";
@@ -26,11 +26,11 @@ export function useEventTitle(name: string) {
 export function useEvent() {
   return useQuery({
     queryKey: ["event"],
-    queryFn: ({ signal }) => getEvent({ signal }),
+    queryFn: ({ signal }) => getCurrentEvent({ signal }),
     gcTime: 0,
     refetchInterval: ({ state }) => {
-      if (state.data === null) return false;
-      return state.data?.live ? 2000 : 5000;
+      if (state.data?.state === null && !state.error) return false;
+      return state.data?.state?.live ? 2000 : 5000;
     },
     refetchIntervalInBackground: true,
   });

@@ -1,9 +1,10 @@
+import { Button } from "@base-ui/react/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { dayKey, formatPeriod } from "@/calendar";
 import { ScheduleDialog } from "@/components/ScheduleDialog";
 import { TalkList } from "@/components/TalkList";
-import { useCalendar } from "@/hooks/useCalendar";
+import { useUpcomingEvents } from "@/hooks/useCalendar";
 import { useHall } from "@/hooks/useEvent";
 
 export const Route = createFileRoute("/_hall/events")({
@@ -14,14 +15,12 @@ export const Route = createFileRoute("/_hall/events")({
 function EventsPage() {
   const { state } = useHall();
   const selected = Route.useSearch().event;
-  const calendar = useCalendar(dayKey(new Date()));
-  const events = (calendar.data ?? [])
-    .filter((event) => event.live || !event.ended)
-    .filter((event) => event.eventId !== state.eventId || !selected);
+  const upcoming = useUpcomingEvents(!selected);
+  const events = upcoming.data ?? [];
   const today = dayKey(new Date());
   return (
     <>
-      {!selected && !calendar.isError && (
+      {!selected && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -32,33 +31,40 @@ function EventsPage() {
             </div>
             <ScheduleDialog day={today} events={events} onSaved={() => {}} />
           </div>
-          <section className="panel">
+          {upcoming.isError && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-2"
+            >
+              予定を取得できませんでした。
+              <Button onClick={() => upcoming.refetch()}>再読み込み</Button>
+            </div>
+          )}
+          <section className="panel" aria-busy={upcoming.isFetching}>
+            {upcoming.isSuccess && events.length === 0 && (
+              <p className="px-4 py-3">開催予定のイベントはありません</p>
+            )}
             <div className="divide-y divide-line">
               {events.map((event) => (
-                  <Link
-                    key={event.eventId}
-                    to="/events"
-                    search={{ event: event.eventId }}
-                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm hover:bg-subtle sm:px-5"
-                  >
-                    <span className="font-semibold wrap-anywhere">
-                      {event.eventName}
-                    </span>
-                    <span className="text-muted">
-                      {event.startsAt && event.endsAt
-                        ? formatPeriod(event.startsAt, event.endsAt)
-                        : event.live
-                          ? "開催中"
-                          : ""}
-                    </span>
-                  </Link>
-                ))
-              }
+                <Link
+                  key={event.eventId}
+                  to="/events"
+                  search={{ event: event.eventId }}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm hover:bg-subtle sm:px-5"
+                >
+                  <span className="font-semibold wrap-anywhere">
+                    {event.eventName}
+                  </span>
+                  <span className="text-muted">
+                    {formatPeriod(event.startsAt, event.endsAt)}
+                  </span>
+                </Link>
+              ))}
             </div>
           </section>
         </>
       )}
-      {!state.live && (
+      {selected && !state.live && (
         <p className="sm:-mt-2.5">
           登壇登録を受付中です。イベントが始まると「会場」から参加できます。
         </p>

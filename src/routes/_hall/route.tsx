@@ -34,8 +34,9 @@ export const Route = createFileRoute("/_hall")({ component: HallLayout });
 function HallLayout() {
   const query = useEvent();
   const router = useRouter();
-  if (!query.data) return <Loading query={query} />;
-  const data = query.data;
+  if (query.isPending) return <Loading query={query} />;
+  const data = query.data?.state;
+  if (query.isError && !data) return <Loading query={query} />;
   if (!data) {
     const { pathname: path, search } = router.state.location;
     if (path === "/calendar") {
@@ -240,7 +241,7 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
             ) : (
               <Loading query={other} />
             )
-          ) : !onCalendarPage && !state.schedule ? (
+          ) : !onCalendarPage && !onEventsListPage && !state.schedule ? (
             <section className="panel grid justify-items-center gap-4 px-5 py-12 text-center">
               <CalendarDays size={36} className="text-muted" />
               <h1 className="text-xl">開催予定のイベントはありません</h1>
