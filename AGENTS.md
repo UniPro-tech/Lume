@@ -100,11 +100,11 @@ Every commit must be **both GPG-signed and signed off**, even if the repository 
 Preserve:
 
 > Lume — LIGHT up every TALK.
-> Lume(/lumɛ/) はデジタル創作サークルUniProjectのLT大会のために作られた多機能ライブ配信アプリケーションです。 さまざまなギミックとDiscordのNitro加入に関係しない高画質のライブ配信であなたのLTを照らします。
+> Lume(/lumɛ/) はデジタル創作サークルUniProjectのLTイベントのために作られた多機能ライブ配信アプリケーションです。 さまざまなギミックとDiscordのNitro加入に関係しない高画質のライブ配信であなたのLTを照らします。
 
 Do NOT replace with:
 
-> Lume（/lumɛ/）は、デジタル創作サークル UniProject のための小規模な LT 大会配信サービスです。10 人弱で一つの会場を使います。登壇者は画面とマイクを共有し、視聴者はコメントや拍手で参加できます。録画やアーカイブはありません。
+> Lume（/lumɛ/）は、デジタル創作サークル UniProject のための小規模な LT イベント配信サービスです。10 人弱で一つの会場を使います。登壇者は画面とマイクを共有し、視聴者はコメントや拍手で参加できます。録画やアーカイブはありません。
 
 Even if factually accurate, put operational details (room size, no recording, etc.) in a section below and keep the opening intact.
 

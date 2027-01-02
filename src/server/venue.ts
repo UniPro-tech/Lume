@@ -12,7 +12,7 @@ export function requireCondition(
   if (!ok) throw new VenueError(message);
 }
 
-const changed = "大会の状態が変わりました。最新の表示を確認してください";
+const changed = "イベントの状態が変わりました。最新の表示を確認してください";
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 async function member(tx: Transaction, userId: string, hostId: string | null) {
@@ -28,7 +28,7 @@ export const currentOrUpcoming = or(
   venue.live,
   and(eq(venue.closed, false), gt(venue.endsAt, sql`now()`)),
 );
-// 大会がないときだけ、表示用に旧会場の行を使う。
+// イベントがないときだけ、表示用に旧会場の行を使う。
 const available = or(currentOrUpcoming, isNull(venue.hostId));
 const priority = [desc(venue.live), venue.startsAt];
 
@@ -140,7 +140,7 @@ export function readDanmaku(eventId: string) {
     .orderBy(comments.id);
 }
 
-// 未開催のまま期限が過ぎた大会も、主催者は日程を組み直せる。
+// 未開催のまま期限が過ぎたイベントも、主催者は日程を組み直せる。
 export async function lockSchedule(tx: Transaction, eventId: string) {
   const [state] = await tx
     .select()
@@ -151,7 +151,7 @@ export async function lockSchedule(tx: Transaction, eventId: string) {
   return state;
 }
 
-// 会場の操作とトークン発行は、開催中・開催予定の大会だけに許可する。
+// 会場の操作とトークン発行は、開催中・開催予定のイベントだけに許可する。
 export async function lockVenue(tx: Transaction, eventId: string) {
   const state = await lockSchedule(tx, eventId);
   requireCondition(
@@ -232,7 +232,7 @@ export function execute(userId: string, { eventId, operation: op }: Command) {
         requireCondition(next, changed);
         requireCondition(
           !next.live,
-          "別の大会が開催中です。終了までお待ちください",
+          "別のイベントが開催中です。終了までお待ちください",
         );
         requireCondition(next.eventId === eventId, changed);
         // LiveKit を呼ぶ前に一意制約で配信枠を確保する。

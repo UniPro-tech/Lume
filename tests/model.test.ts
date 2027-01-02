@@ -5,15 +5,15 @@ import { permissions } from "../src/server/livekit";
 
 describe("入力の検証", () => {
   const fields = { title: "LT", link: "", description: "" };
-  it("大会名は前後の空白を除き、1行で1〜80文字に制限する", () => {
+  it("イベント名は前後の空白を除き、1行で1〜80文字に制限する", () => {
     const rename = (name: string) =>
       operation.safeParse({ type: "rename", name });
-    expect(rename("  冬のLT大会　").data).toEqual({
+    expect(rename("  冬のLTイベント　").data).toEqual({
       type: "rename",
-      name: "冬のLT大会",
+      name: "冬のLTイベント",
     });
     expect(rename("あ".repeat(80)).success).toBe(true);
-    for (const name of ["", "　 ", "冬の\nLT大会", "あ".repeat(81)]) {
+    for (const name of ["", "　 ", "冬の\nLTイベント", "あ".repeat(81)]) {
       expect(rename(name).success).toBe(false);
     }
   });

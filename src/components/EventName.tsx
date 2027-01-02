@@ -45,13 +45,13 @@ function RenameDialog({ disabled }: { disabled: boolean }) {
     <Dialog.Root {...rootProps}>
       <Dialog.Trigger
         className="btn-quiet shrink-0 text-muted"
-        aria-label="大会名を編集"
-        title="大会名を編集"
+        aria-label="イベント名を編集"
+        title="イベント名を編集"
         disabled={disabled}
       >
         <Pencil size={17} />
       </Dialog.Trigger>
-      <DialogContent title="大会名を編集">
+      <DialogContent title="イベント名を編集">
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -65,7 +65,7 @@ function RenameDialog({ disabled }: { disabled: boolean }) {
         >
           <fieldset className="grid min-w-0 gap-5" disabled={busy}>
             <Field.Root name="name">
-              <Field.Label>大会名</Field.Label>
+              <Field.Label>イベント名</Field.Label>
               <Field.Control
                 required
                 maxLength={EVENT_NAME_LIMIT}

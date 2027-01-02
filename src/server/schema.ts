@@ -90,7 +90,7 @@ export const verification = pgTable(
 export const venue = pgTable(
   "venue",
   {
-    // 既存の1行目は予定がないときの会場。予約した大会には個別の行を割り当てる。
+    // 既存の1行目は予定がないときの会場。予約したイベントには個別の行を割り当てる。
     id: integer().primaryKey().generatedAlwaysAsIdentity({ startWith: 2 }),
     eventId: uuid("event_id").notNull().defaultRandom().unique(),
     eventName: text("event_name").notNull().default(DEFAULT_EVENT_NAME),

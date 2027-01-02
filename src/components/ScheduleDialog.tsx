@@ -43,10 +43,10 @@ export function ScheduleDialog({ day, event, events, onSaved }: ScheduleProps) {
           className="btn-primary"
           disabled={day < dayKey(new Date())}
         >
-          <Plus size={18} /> 大会を設定
+          <Plus size={18} /> イベントを設定
         </Dialog.Trigger>
       )}
-      <DialogContent title={event ? "大会の予定を編集" : "大会を設定"}>
+      <DialogContent title={event ? "イベントの予定を編集" : "イベントを設定"}>
         <ScheduleForm day={day} event={event} events={events} change={change} />
       </DialogContent>
     </Dialog.Root>
@@ -123,12 +123,12 @@ function ScheduleForm({
     >
       <fieldset className="grid min-w-0 gap-4" disabled={change.isPending}>
         <Field.Root name="name">
-          <Field.Label>大会名</Field.Label>
+          <Field.Label>イベント名</Field.Label>
           <Field.Control
             required
             maxLength={EVENT_NAME_LIMIT}
             defaultValue={event?.eventName}
-            placeholder="例）春のLT大会"
+            placeholder="例）春のLTイベント"
           />
         </Field.Root>
         <Field.Root name="startsAt">

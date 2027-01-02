@@ -16,7 +16,7 @@ function LivePage() {
         <section className="panel grid justify-items-center gap-4 px-5 py-10 text-center">
           <Radio size={36} className="text-muted" />
           <h2>配信開始をお待ちください</h2>
-          <p>大会が始まると、このページから配信に参加できます。</p>
+          <p>イベントが始まると、このページから配信に参加できます。</p>
         </section>
       )}
       <TalkList />

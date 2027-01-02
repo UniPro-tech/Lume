@@ -8,7 +8,7 @@ import {
 } from "../src/calendar";
 import { scheduleCommand, scheduleFields } from "../src/model";
 
-describe("大会カレンダー", () => {
+describe("イベントカレンダー", () => {
   it("年・月の境界をまたぐ日付と日本時間を扱う", () => {
     expect(monthStart("2028-01-31", 1)).toBe("2028-02-01");
     expect(monthStart("2028-01-01", -1)).toBe("2027-12-01");

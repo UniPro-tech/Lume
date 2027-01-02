@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { dayKey, japanTime, monthStart } from "../src/calendar";
 import { button, confirmAction, link, login, register, test } from "./e2e";
 
-test("未ログインで大会を閲覧でき、管理操作と司会者名は表示しない", async ({
+test("未ログインでイベントを閲覧でき、管理操作と司会者名は表示しない", async ({
   page,
   database,
 }) => {
@@ -11,13 +11,13 @@ test("未ログインで大会を閲覧でき、管理操作と司会者名は�
   );
   await database.pool.query(
     `insert into venue (host_id, event_name, starts_at, ends_at)
-     values ('owner', '公開テスト大会', now() - interval '1 hour', now() + interval '1 hour')`,
+     values ('owner', '公開テストイベント', now() - interval '1 hour', now() + interval '1 hour')`,
   );
   await page.goto("/calendar");
-  const heading = page.getByRole("heading", { name: "公開テスト大会" });
+  const heading = page.getByRole("heading", { name: "公開テストイベント" });
   await expect(heading).toBeVisible();
   await expect(page.getByText("非公開の司会者")).toHaveCount(0);
-  await expect(button(page, "大会を設定")).toHaveCount(0);
+  await expect(button(page, "イベントを設定")).toHaveCount(0);
   await expect(link(page, "会場を開く")).toHaveCount(0);
   await button(page, "前の月").click();
   await expect(heading).toHaveCount(0);
@@ -45,7 +45,7 @@ async function announce(host: Page, member: Page, viewer: Page) {
   await expect(viewer.getByText("guest")).toHaveCount(0);
 }
 
-test("ログインに失敗しても再試行でカレンダーや指定した大会に戻る", async ({
+test("ログインに失敗しても再試行でカレンダーや指定したイベントに戻る", async ({
   browser,
   database,
 }) => {
@@ -84,14 +84,14 @@ test("ログインに失敗しても再試行でカレンダーや指定した�
   }
 });
 
-test("大会の切り替えでエラーを消し、未開催の大会は登録を残して再設定できる", async ({
+test("イベントの切り替えでエラーを消し、未開催のイベントは登録を残して再設定できる", async ({
   page,
   database,
 }) => {
   await login(page, "host");
   await database.pool.query(
     `insert into venue (event_name, host_id, starts_at, ends_at)
-     select '延期する大会', id, now() - interval '1 hour', now() + interval '1 hour' from "user"`,
+     select '延期するイベント', id, now() - interval '1 hour', now() + interval '1 hour' from "user"`,
   );
   await page.reload();
   await register(page, "残す登壇");
@@ -105,12 +105,12 @@ test("大会の切り替えでエラーを消し、未開催の大会は登録�
   await database.pool.query("delete from talk where title = '削除する登壇'");
   await button(page, "削除する").click();
   await expect(page.getByRole("alert")).toContainText(
-    "大会の状態が変わりました",
+    "イベントの状態が変わりました",
   );
   await database.pool.query(
     "update venue set ends_at = now() where host_id is not null",
   );
-  await expect(page.getByText("開催予定の大会はありません")).toBeVisible();
+  await expect(page.getByText("開催予定のイベントはありません")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await link(page, "カレンダー").click();
   await expect(page.getByRole("article")).toContainText("未開催");
@@ -140,8 +140,8 @@ test("作成時に主催者を指定し、編集から別の人に引き継げ�
       `update "user" set username = null where name = 'guest'`,
     );
 
-    await button(page, "大会を設定").click();
-    await page.getByLabel("大会名", { exact: true }).fill("引き継ぎ大会");
+    await button(page, "イベントを設定").click();
+    await page.getByLabel("イベント名", { exact: true }).fill("引き継ぎイベント");
     const host = page.getByRole("combobox", { name: "主催者" });
     await host.fill("@visitor");
     await expect(page.getByText("該当するユーザーがいません。")).toBeVisible();
@@ -179,17 +179,17 @@ test("作成時に主催者を指定し、編集から別の人に引き継げ�
     await expect(button(guest, "編集")).toHaveCount(0);
     await link(guest, "会場を開く").click();
     await expect(button(guest, "登壇登録")).toBeVisible();
-    await expect(button(guest, "大会を開始")).toHaveCount(0);
+    await expect(button(guest, "イベントを開始")).toHaveCount(0);
     await page.reload();
     await expect(button(page, "取り消し")).toBeVisible();
     await link(page, "会場を開く").click();
-    await expect(button(page, "大会を開始")).toBeVisible();
+    await expect(button(page, "イベントを開始")).toBeVisible();
   } finally {
     await guest.close();
   }
 });
 
-test("主催者を指定しない場合は作成者がその大会だけを進行する", async ({
+test("主催者を指定しない場合は作成者がそのイベントだけを進行する", async ({
   browser,
   database,
 }) => {
@@ -202,16 +202,16 @@ test("主催者を指定しない場合は作成者がその大会だけを進�
     await login(owner, "speaker", "/calendar");
     const day = monthStart(dayKey(new Date()), 1);
     await button(owner, "次の月").click();
-    await button(owner, "大会を設定").click();
+    await button(owner, "イベントを設定").click();
     const dialog = owner.getByRole("dialog");
     await expect(dialog.getByLabel("開始日時")).toHaveValue(`${day}T19:00`);
-    await dialog.getByLabel("大会名").fill("新春LT大会");
+    await dialog.getByLabel("イベント名").fill("新春LTイベント");
     await button(owner, "設定する").click();
     const card = owner.getByRole("article");
-    await expect(card).toContainText("新春LT大会");
+    await expect(card).toContainText("新春LTイベント");
     await expect(card).toContainText("speaker");
     await button(owner, "編集").click();
-    await dialog.getByLabel("大会名").fill("新春LT大会 特別編");
+    await dialog.getByLabel("イベント名").fill("新春LTイベント 特別編");
     await dialog.getByLabel("終了日時").fill(`${day}T20:30`);
     await button(owner, "保存する").click();
     await expect(card).toContainText("20:30");
@@ -220,23 +220,23 @@ test("主催者を指定しない場合は作成者がその大会だけを進�
       fullPage: true,
     });
 
-    await button(owner, "大会を設定").click();
-    await dialog.getByLabel("大会名").fill("同じ時間の大会");
-    await expect(dialog.getByRole("alert")).toContainText("新春LT大会 特別編");
+    await button(owner, "イベントを設定").click();
+    await dialog.getByLabel("イベント名").fill("同じ時間のイベント");
+    await expect(dialog.getByRole("alert")).toContainText("新春LTイベント 特別編");
     await expect(button(owner, "設定する")).toBeDisabled();
     await dialog.getByLabel("開始日時").fill(`${day}T20:30`);
     await expect(dialog.getByRole("alert")).toHaveCount(0);
     await expect(button(owner, "設定する")).toBeEnabled();
     await button(owner, "キャンセル").click();
     await link(owner, "会場を開く").click();
-    await expect(button(owner, "大会を開始")).toBeDisabled();
+    await expect(button(owner, "イベントを開始")).toBeDisabled();
     await expect(owner.getByRole("banner")).toContainText("司会");
     const eventUrl = owner.url();
     await login(guest, "guest", eventUrl);
     await expect(guest.getByRole("heading", { level: 1 })).toHaveText(
-      "新春LT大会 特別編",
+      "新春LTイベント 特別編",
     );
-    await expect(button(guest, "大会を開始")).toHaveCount(0);
+    await expect(button(guest, "イベントを開始")).toHaveCount(0);
     await register(guest, "次回の登壇");
 
     await link(guest, "カレンダー").click();
@@ -244,12 +244,12 @@ test("主催者を指定しない場合は作成者がその大会だけを進�
     await expect(guest.getByRole("article")).toContainText("特別編");
     await expect(button(guest, "取り消し")).toHaveCount(0);
     await button(guest, "今日").click();
-    await button(guest, "大会を設定").click();
+    await button(guest, "イベントを設定").click();
     await expect(guest.getByRole("dialog")).toBeInViewport({ ratio: 1 });
-    await guest.getByLabel("大会名", { exact: true }).fill("飛び入り大会");
+    await guest.getByLabel("イベント名", { exact: true }).fill("飛び入りイベント");
     await button(guest, "今から").click();
     await button(guest, "設定する").click();
-    await expect(guest.getByRole("article")).toContainText("飛び入り大会");
+    await expect(guest.getByRole("article")).toContainText("飛び入りイベント");
     await expect(guest.getByRole("article")).toContainText("自分");
     await expect
       .poll(() => guest.evaluate(() => document.documentElement.scrollWidth))
@@ -260,7 +260,7 @@ test("主催者を指定しない場合は作成者がその大会だけを進�
     });
     await link(guest, "会場を開く").click();
     await expect(guest.getByRole("listitem")).toHaveCount(0);
-    await button(guest, "大会を開始").click();
+    await button(guest, "イベントを開始").click();
     await expect(guest).toHaveURL("/live");
     await button(guest, "配信に参加").click();
     await expect(button(guest, "司会マイクをオン")).toBeEnabled();
@@ -268,15 +268,15 @@ test("主催者を指定しない場合は作成者がその大会だけを進�
     await expect(owner.getByText("次回の登壇")).toBeVisible();
     await link(owner, "配信").click();
     await expect(owner.getByRole("heading", { level: 1 })).toHaveText(
-      "飛び入り大会",
+      "飛び入りイベント",
     );
-    await expect(button(owner, "大会を終了")).toHaveCount(0);
+    await expect(button(owner, "イベントを終了")).toHaveCount(0);
     await button(owner, "配信に参加").click();
     await expect(button(owner, "退室")).toBeVisible();
     await expect(button(owner, "司会マイクをオン")).toHaveCount(0);
     await viewer.goto("/view");
     await expect(viewer.getByText("次の発表を待っています")).toBeVisible();
-    // 登壇登録がゼロでも、その大会の司会だけが開会の挨拶を配信できる。
+    // 登壇登録がゼロでも、そのイベントの司会だけが開会の挨拶を配信できる。
     await announce(guest, owner, viewer);
     await expect(guest.getByRole("listitem")).toHaveCount(0);
     await guest.screenshot({
@@ -293,9 +293,9 @@ test("主催者を指定しない場合は作成者がその大会だけを進�
       .getByRole("link", { name: "会場を開く" })
       .click();
     await expect(guest.getByText("次回の登壇")).toBeVisible();
-    await expect(button(guest, "大会を開始")).toHaveCount(0);
+    await expect(button(guest, "イベントを開始")).toHaveCount(0);
     await expect(guest.getByRole("complementary")).toContainText(
-      "飛び入り大会",
+      "飛び入りイベント",
     );
     await button(guest, "司会マイクをオフ").click();
     await expect(viewer.locator("audio")).toHaveCount(0);
@@ -313,7 +313,7 @@ test("主催者を指定しない場合は作成者がその大会だけを進�
     await expect(viewer.locator("audio")).toHaveCount(0);
     // 最後の発表後もマイクだけで閉会の挨拶ができ、閉会とともに音声が止まる。
     await announce(guest, owner, viewer);
-    await confirmAction(guest, "大会を終了", "終了する");
+    await confirmAction(guest, "イベントを終了", "終了する");
     await expect(viewer.locator("audio")).toHaveCount(0);
     await expect(guest.getByText("次回の登壇")).toBeVisible();
     await expect(guest.getByRole("banner")).not.toContainText("司会");
@@ -322,25 +322,25 @@ test("主催者を指定しない場合は作成者がその大会だけを進�
     await button(owner, "次の月").click();
     const special = owner
       .getByRole("article")
-      .filter({ hasText: "新春LT大会 特別編" });
+      .filter({ hasText: "新春LTイベント 特別編" });
     await expect(special).toBeVisible();
     await confirmAction(owner, "取り消し", "取り消す");
     await expect(special).toHaveCount(0);
     await link(owner, "会場").click();
-    await expect(owner.getByText("開催予定の大会はありません")).toBeVisible();
+    await expect(owner.getByText("開催予定のイベントはありません")).toBeVisible();
     await expect(owner.getByRole("banner")).not.toContainText("司会");
-    await expect(button(owner, "大会を開始")).toHaveCount(0);
+    await expect(button(owner, "イベントを開始")).toHaveCount(0);
     await owner.screenshot({
       path: test.info().outputPath("empty-venue.png"),
       fullPage: true,
     });
     await link(owner, "配信").click();
-    await expect(link(owner, "カレンダーで大会を設定")).toBeVisible();
+    await expect(link(owner, "カレンダーでイベントを設定")).toBeVisible();
     await expect(button(owner, "司会マイクをオン")).toHaveCount(0);
     await expect(button(owner, "配信に参加")).toHaveCount(0);
     await guest.goto(eventUrl);
     await expect(
-      guest.getByText("この大会は終了したか、取り消されました。"),
+      guest.getByText("このイベントは終了したか、取り消されました。"),
     ).toBeVisible();
     expect(
       (await database.pool.query('select * from "user" where is_host'))

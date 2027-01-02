@@ -193,7 +193,7 @@ export function Stage({
             ) : !connected ? (
               <div className="grid justify-items-center gap-3 text-center">
                 <Radio size={38} />
-                <h2>LT大会を開催中です</h2>
+                <h2>LTイベントを開催中です</h2>
                 {me.isHost && (
                   <p className="px-3 text-sm text-white/80">
                     参加後に司会マイクで挨拶できます。

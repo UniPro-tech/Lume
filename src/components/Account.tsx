@@ -76,7 +76,7 @@ export function Login({ configured, next, event }: LoginProps) {
       </header>
       <main className="m-auto w-full px-5 pt-3 pb-10 text-center">
         <h1 className="text-[clamp(1.75rem,4vw,2.25rem)] tracking-[-0.04em]">
-          LT大会へようこそ
+          LTイベントへようこそ
         </h1>
         <p className="mt-3.5 mb-8 text-base">
           登壇も視聴も、

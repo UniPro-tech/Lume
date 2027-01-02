@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const DEFAULT_EVENT_NAME = "UniProject LT大会";
+export const DEFAULT_EVENT_NAME = "UniProject LTイベント";
 export const HOST_ATTRIBUTE = "lume.host";
 export const EVENT_NAME_LIMIT = 80;
 export const TITLE_LIMIT = 120;
@@ -17,7 +17,7 @@ function singleLine(label: string, limit: number) {
     .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, `${label}は1行で入力してください`);
 }
 
-export const eventName = singleLine("大会名", EVENT_NAME_LIMIT);
+export const eventName = singleLine("イベント名", EVENT_NAME_LIMIT);
 export const commentBody = singleLine("コメント", COMMENT_LIMIT);
 export const username = z
   .string()
