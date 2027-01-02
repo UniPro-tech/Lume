@@ -57,6 +57,14 @@ test("登壇者が指名されていない時は司会者が画面共有でき�
     await expect(guest.locator("video")).toBeVisible();
     await button(host, "共有を停止").click();
     await expect(guest.locator("video")).toHaveCount(0);
+
+    await register(host, "司会の発表");
+    await button(host, "指名する").click();
+    await button(host, "発表を開始").click();
+    await button(host, "画面共有").click();
+    await expect(guest.locator("video")).toBeVisible();
+    await button(host, "発表を終了").click();
+    await expect(guest.locator("video")).toHaveCount(0);
     await confirmAction(host, "イベントを終了", "終了する");
   } finally {
     await Promise.all([host.close(), guest.close()]);

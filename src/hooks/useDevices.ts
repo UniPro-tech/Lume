@@ -39,6 +39,7 @@ export function useDevices(
   const canShare = permitted(room, screen);
   const called = talk?.status === "called";
   const presenting = talk?.status === "presenting";
+  const wasPresenting = useRef(presenting);
   const talkId = talk?.id;
   const generation = useRef(0);
 
@@ -77,10 +78,13 @@ export function useDevices(
     };
   }, [joined, host, talkId, enumerate]);
 
-  // 発表終了時に登壇者の画面を停止。司会の画面は指名者がいない時に残す。
+  // 発表終了時に画面を停止。司会が発表外から始めた共有は指名者不在なら残す。
   useEffect(() => {
     if (!joined) return;
-    const keepHostScreen = host && hostCanShare && canShare;
+    const presentationEnded = wasPresenting.current && !presenting;
+    wasPresenting.current = presenting;
+    const keepHostScreen =
+      host && hostCanShare && canShare && !presentationEnded;
     for (const source of [screen, mic]) {
       const track = participant.getTrackPublication(source)?.track;
       if (
