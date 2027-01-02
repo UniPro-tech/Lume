@@ -98,7 +98,9 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
         <div className="mx-auto min-h-[70px] w-[92%] max-w-[1180px] grid grid-cols-3 items-center">
           <div className="flex justify-self-start gap-1.5 sm:gap-4">
             <Brand size="sm" />
-            {((!onEventsListPage && !onCalendarPage) || onLivePage || current.live) && (
+            {((!onEventsListPage && !onCalendarPage && !unavailable) ||
+              onLivePage ||
+              current.live) && (
               <span
                 data-live={live}
                 className="tag flex items-center gap-1.5 rounded-full data-[live=true]:bg-live-soft data-[live=true]:text-live"
