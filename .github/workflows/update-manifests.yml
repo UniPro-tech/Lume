@@ -18,6 +18,7 @@ jobs:
   get-tags:
     permissions:
       contents: read
+      actions: read
     name: Get tags
     needs: wait-workflow
     uses: UniPro-tech/manifests/.github/workflows/get-tag.yaml@7934b4f51e5c27d6caa9cf7834bdd567eb2efc70
@@ -45,6 +46,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      actions: read
+      packages: read
     needs: extract-version
     if: ${{ needs.extract-version.outputs.version != '' }}
     uses: UniPro-tech/manifests/.github/workflows/update-image-digest.yaml@2d9fa977c0fc30c8d222a93faf73da708533e099
