@@ -24,9 +24,7 @@ function EventsPage() {
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h1 className="text-[clamp(1.3rem,3vw,1.7rem)]">
-                イベント一覧
-              </h1>
+              <h1 className="text-[clamp(1.3rem,3vw,1.7rem)]">イベント一覧</h1>
               <p className="mt-1 text-xs sm:text-sm">日本時間（JST）</p>
             </div>
             <ScheduleDialog day={today} events={events} onSaved={() => {}} />
@@ -41,9 +39,7 @@ function EventsPage() {
             </div>
           )}
           <section className="panel" aria-busy={upcoming.isFetching}>
-            {upcoming.isFetching && (
-              <p className="px-4 py-3">読み込み中...</p>
-            )}
+            {upcoming.isFetching && <p className="px-4 py-3">読み込み中...</p>}
             {upcoming.isSuccess && events.length === 0 && (
               <p className="px-4 py-3">開催予定のイベントはありません</p>
             )}
