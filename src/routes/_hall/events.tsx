@@ -25,7 +25,7 @@ function EventsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h1 className="text-[clamp(1.3rem,3vw,1.7rem)]">
-                イベントカレンダー
+                イベント一覧
               </h1>
               <p className="mt-1 text-xs sm:text-sm">日本時間（JST）</p>
             </div>
