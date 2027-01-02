@@ -141,7 +141,9 @@ test("作成時に主催者を指定し、編集から別の人に引き継げ�
     );
 
     await button(page, "イベントを設定").click();
-    await page.getByLabel("イベント名", { exact: true }).fill("引き継ぎイベント");
+    await page
+      .getByLabel("イベント名", { exact: true })
+      .fill("引き継ぎイベント");
     const host = page.getByRole("combobox", { name: "主催者" });
     await host.fill("@visitor");
     await expect(page.getByText("該当するユーザーがいません。")).toBeVisible();
@@ -222,7 +224,9 @@ test("主催者を指定しない場合は作成者がそのイベントだけ�
 
     await button(owner, "イベントを設定").click();
     await dialog.getByLabel("イベント名").fill("同じ時間のイベント");
-    await expect(dialog.getByRole("alert")).toContainText("新春LTイベント 特別編");
+    await expect(dialog.getByRole("alert")).toContainText(
+      "新春LTイベント 特別編",
+    );
     await expect(button(owner, "設定する")).toBeDisabled();
     await dialog.getByLabel("開始日時").fill(`${day}T20:30`);
     await expect(dialog.getByRole("alert")).toHaveCount(0);
@@ -246,7 +250,9 @@ test("主催者を指定しない場合は作成者がそのイベントだけ�
     await button(guest, "今日").click();
     await button(guest, "イベントを設定").click();
     await expect(guest.getByRole("dialog")).toBeInViewport({ ratio: 1 });
-    await guest.getByLabel("イベント名", { exact: true }).fill("飛び入りイベント");
+    await guest
+      .getByLabel("イベント名", { exact: true })
+      .fill("飛び入りイベント");
     await button(guest, "今から").click();
     await button(guest, "設定する").click();
     await expect(guest.getByRole("article")).toContainText("飛び入りイベント");
@@ -327,7 +333,9 @@ test("主催者を指定しない場合は作成者がそのイベントだけ�
     await confirmAction(owner, "取り消し", "取り消す");
     await expect(special).toHaveCount(0);
     await link(owner, "会場").click();
-    await expect(owner.getByText("開催予定のイベントはありません")).toBeVisible();
+    await expect(
+      owner.getByText("開催予定のイベントはありません"),
+    ).toBeVisible();
     await expect(owner.getByRole("banner")).not.toContainText("司会");
     await expect(button(owner, "イベントを開始")).toHaveCount(0);
     await owner.screenshot({

@@ -23,7 +23,7 @@ import { getEvent, type Venue } from "@/api";
 import { Brand, Loading, Logout } from "@/components/Account";
 import { ConfirmAction } from "@/components/Dialogs";
 import { EventName } from "@/components/EventName";
-import { HallContext, useActions, useVenue } from "@/hooks/useVenue";
+import { HallContext, useActions, useEvent } from "@/hooks/useVenue";
 
 const Stage = lazy(() =>
   import("@/components/Stage").then((m) => ({ default: m.Stage })),
@@ -32,11 +32,11 @@ const Stage = lazy(() =>
 export const Route = createFileRoute("/_hall")({ component: HallLayout });
 
 function HallLayout() {
-  const query = useVenue();
+  const query = useEvent();
   const router = useRouter();
   if (!query.data) return <Loading query={query} />;
-  const { state } = query.data;
-  if (!state) {
+  const data = query.data;
+  if (!data) {
     const { pathname: path, search } = router.state.location;
     if (path === "/calendar") {
       return (
@@ -63,7 +63,7 @@ function HallLayout() {
     const event = path === "/venue" ? search.event : undefined;
     return <Navigate to="/login" search={{ next, event }} replace />;
   }
-  return <Hall key={state.me.id} current={state} offline={query.isError} />;
+  return <Hall key={data.me.id} current={data} offline={query.isError} />;
 }
 
 function Hall({ current, offline }: { current: Venue; offline: boolean }) {

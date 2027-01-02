@@ -10,8 +10,8 @@ import {
 import { fromJapanTime, shiftDay } from "../calendar";
 import type { ScheduleCommand } from "../model";
 import { db } from "./db";
+import { lockSchedule, requireCondition, VenueError } from "./event";
 import { user, venue } from "./schema";
-import { lockSchedule, requireCondition, VenueError } from "./venue";
 
 export function readHostCandidates() {
   // 表示名が同じでも選べるよう、ユーザー名で一人に特定できる候補だけを返す。
@@ -61,7 +61,10 @@ export async function changeSchedule(userId: string, command: ScheduleCommand) {
       if (command.type !== "create") {
         const state = await lockSchedule(tx, command.eventId);
         requireCondition(state.hostId === userId);
-        requireCondition(!state.live, "開催中のイベントは変更・取り消しできません");
+        requireCondition(
+          !state.live,
+          "開催中のイベントは変更・取り消しできません",
+        );
         if (command.type === "delete") {
           await tx.delete(venue).where(eq(venue.eventId, command.eventId));
           return;

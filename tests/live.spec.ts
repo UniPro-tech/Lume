@@ -6,7 +6,9 @@ import { button, confirmAction, link, login, register, test } from "./e2e";
 async function scheduleNow(host: Page) {
   await link(host, "カレンダーでイベントを設定").click();
   await button(host, "イベントを設定").click();
-  await host.getByLabel("イベント名", { exact: true }).fill("UniProject LTイベント");
+  await host
+    .getByLabel("イベント名", { exact: true })
+    .fill("UniProject LTイベント");
   await button(host, "今から").click();
   await button(host, "設定する").click();
   await link(host, "会場を開く").click();
@@ -16,7 +18,9 @@ async function scheduleNow(host: Page) {
 async function renameEvent(host: Page, name: string) {
   await button(host, "イベント名を編集").click();
   const dialog = host.getByRole("dialog", { name: "イベント名を編集" });
-  await expect(dialog.getByRole("textbox", { name: "イベント名" })).toBeFocused();
+  await expect(
+    dialog.getByRole("textbox", { name: "イベント名" }),
+  ).toBeFocused();
   await dialog.getByRole("textbox", { name: "イベント名" }).fill(name);
   await button(host, "保存する").click();
   await expect(dialog).toHaveCount(0);
@@ -54,7 +58,9 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     ).rows[0].id;
     // 旧バージョンの司会フラグが残っていても、予約前には操作できない。
     await host.reload();
-    await expect(host.getByText("開催予定のイベントはありません")).toBeVisible();
+    await expect(
+      host.getByText("開催予定のイベントはありません"),
+    ).toBeVisible();
     await expect(host.getByRole("banner")).not.toContainText("司会");
     await expect(button(host, "イベントを開始")).toHaveCount(0);
     await expect(button(host, "イベント名を編集")).toHaveCount(0);
@@ -481,7 +487,9 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(host.getByText("開催中", { exact: true })).toBeVisible();
     await confirmAction(host, "イベントを終了", "終了する");
     await expect(host).toHaveURL("/venue");
-    await expect(host.getByText("開催予定のイベントはありません")).toBeVisible();
+    await expect(
+      host.getByText("開催予定のイベントはありません"),
+    ).toBeVisible();
     await expect(host.getByRole("banner")).not.toContainText("司会");
     await expect(button(host, "イベントを開始")).toHaveCount(0);
     await expect(view.getByText("配信開始をお待ちください")).toBeVisible();
@@ -489,7 +497,9 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(view.getByRole("heading", { level: 1 })).toHaveText(
       "UniProject LTイベント",
     );
-    await expect(speaker.getByText("開催予定のイベントはありません")).toBeVisible();
+    await expect(
+      speaker.getByText("開催予定のイベントはありません"),
+    ).toBeVisible();
     await expect(button(speaker, "登壇登録")).toHaveCount(0);
     await expect(host.getByRole("listitem")).toHaveCount(0);
     expect(await rooms.listRooms([eventId])).toHaveLength(0);
@@ -506,7 +516,9 @@ test("UniQUEログインから配信、交代、リセット、次回開催ま�
     await expect(button(view, "UniQUEでログイン")).toBeVisible();
     await expect(host.getByText("コメントはまだありません")).toBeVisible();
     await confirmAction(host, "イベントを終了", "終了する");
-    await expect(host.getByText("開催予定のイベントはありません")).toBeVisible();
+    await expect(
+      host.getByText("開催予定のイベントはありません"),
+    ).toBeVisible();
     await button(host, "ログアウト").click();
     await expect(host).toHaveURL("/login");
     await expect(button(host, "UniQUEでログイン")).toBeVisible();

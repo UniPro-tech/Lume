@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect } from "react";
 import {
   getComments,
   getDanmaku,
-  getVenue,
+  getEvent,
   getView,
   runCommand,
   type Venue,
@@ -23,14 +23,14 @@ export function useEventTitle(name: string) {
   }, [name]);
 }
 
-export function useVenue() {
+export function useEvent() {
   return useQuery({
     queryKey: ["venue"],
-    queryFn: ({ signal }) => getVenue({ signal }),
+    queryFn: ({ signal }) => getEvent({ signal }),
     gcTime: 0,
     refetchInterval: ({ state }) => {
-      if (state.data?.state === null) return false;
-      return state.data?.state?.live ? 2000 : 5000;
+      if (state.data === null) return false;
+      return state.data?.live ? 2000 : 5000;
     },
     refetchIntervalInBackground: true,
   });

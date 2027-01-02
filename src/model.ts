@@ -110,11 +110,12 @@ export const operation = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("sync") }),
 ]);
 export type Operation = z.infer<typeof operation>;
-export const eventInput = z.strictObject({ eventId: id });
-export const commentsInput = eventInput.extend({
+export const eventInput = z.strictObject({ eventId: id.optional() });
+export const eventStrictInput = z.strictObject({ eventId: id });
+export const commentsInput = eventStrictInput.extend({
   afterId: z.int32().nonnegative().optional(),
 });
-export const commandInput = eventInput.extend({ operation });
+export const commandInput = eventStrictInput.extend({ operation });
 export type Command = z.infer<typeof commandInput>;
 
 export function isPending(status: string) {

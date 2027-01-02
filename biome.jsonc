@@ -8,16 +8,16 @@
   "files": {
     "includes": [
       "**",
-			// -- by generation --
+      // -- by generation --
       "!!**/dist",
       "!!src/routeTree.gen.ts",
       "!!drizzle",
-			// -- lockfile --
+      // -- lockfile --
       "!!pnpm-lock.yaml",
-			// -- release-please --
+      // -- release-please --
       "!!CHANGELOG.md",
       "!!.release-please-manifest.json",
-	  "!!package.json"
+      "!!package.json"
     ]
   },
   "formatter": {
