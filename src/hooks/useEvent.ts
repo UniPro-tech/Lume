@@ -25,7 +25,7 @@ export function useEventTitle(name: string) {
 
 export function useEvent() {
   return useQuery({
-    queryKey: ["venue"],
+    queryKey: ["event"],
     queryFn: ({ signal }) => getEvent({ signal }),
     gcTime: 0,
     refetchInterval: ({ state }) => {
@@ -77,7 +77,7 @@ export function useDanmaku(eventId: string) {
 export function useActions(eventId: string) {
   const client = useQueryClient();
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationKey: ["venue", eventId],
+    mutationKey: ["event", eventId],
     mutationFn: async (operation: UserAction) => {
       const result = await runCommand({ data: { eventId, operation } });
       if (result.error) throw new Error(result.error);
@@ -85,7 +85,7 @@ export function useActions(eventId: string) {
     onSettled: (_, __, operation) =>
       client.invalidateQueries({
         queryKey:
-          operation.type === "comment" ? ["comments", eventId] : ["venue"],
+          operation.type === "comment" ? ["comments", eventId] : ["event"],
       }),
   });
   return {

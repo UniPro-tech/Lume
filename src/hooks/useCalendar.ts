@@ -31,7 +31,7 @@ export function useScheduleChange(onSuccess?: (data: ScheduleCommand) => void) {
     onSettled: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: ["calendar"] }),
-        client.invalidateQueries({ queryKey: ["venue"] }),
+        client.invalidateQueries({ queryKey: ["event"] }),
       ]),
   });
 }

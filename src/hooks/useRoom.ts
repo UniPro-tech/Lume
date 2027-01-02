@@ -34,7 +34,7 @@ export function useRoom(eventId: string, { viewOnly = false } = {}) {
     }
     if (!signal.aborted) {
       await Promise.all([
-        client.invalidateQueries({ queryKey: ["venue"] }),
+        client.invalidateQueries({ queryKey: ["event"] }),
         client.invalidateQueries({ queryKey: ["comments", eventId] }),
       ]);
     }
