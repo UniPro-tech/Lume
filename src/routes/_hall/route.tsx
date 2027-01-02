@@ -92,7 +92,7 @@ function Hall({ current, offline }: { current: Venue; offline: boolean }) {
   return (
     <HallContext value={{ state, actions }}>
       <header className="border-b border-line bg-white">
-        <div className="mx-auto min-h-[70px] w-[92%] max-w-[1180px] grid grid-cols-3 items-cente">
+        <div className="mx-auto min-h-[70px] w-[92%] max-w-[1180px] grid grid-cols-3 items-center">
           <div className="flex justify-self-start gap-1.5 sm:gap-4">
             <Brand size="sm" />
             {(showEvent || (calendar && current.live)) && (
