@@ -171,7 +171,7 @@ function CalendarPage() {
                   <h3 className="text-lg wrap-anywhere">{event.eventName}</h3>
                   {signedIn && (
                     <p className="flex items-center gap-1.5 text-sm wrap-anywhere">
-                      <UserRound className="shrink-0" size={15} /> 司会　
+                      <UserRound className="shrink-0" size={15} /> 司会：
                       {event.hostName}
                       {event.mine && (
                         <span className="tag bg-host-soft text-host">自分</span>
