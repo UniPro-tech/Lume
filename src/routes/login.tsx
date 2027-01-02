@@ -1,7 +1,7 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { z } from "zod";
-import { useSsoConfigured } from "@/hooks/useAuth";
 import { Loading, Login } from "@/components/Account";
+import { useSsoConfigured } from "@/hooks/useAuth";
 import { useEvent } from "@/hooks/useEvent";
 
 // ログイン後はアプリ内の既知の画面だけに戻す。

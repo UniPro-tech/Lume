@@ -70,8 +70,9 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
   const navigate = Route.useNavigate();
   const path = useLocation({ select: (location) => location.pathname });
   const onLivePage = path === "/live";
-  const calendar = path === "/calendar";
+  const onCalendarPage = path === "/calendar";
   const event = useSearch({ from: "/_hall/events", shouldThrow: false })?.event;
+  const onEventsListPage = path === "/events" && !event;
   const selected = event !== current.eventId ? event : undefined;
   const other = useQuery({
     queryKey: ["event", selected],
@@ -87,7 +88,8 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
   const eventActions = useActions(eventId);
   const actions = selected ? eventActions : streamActions;
   const unavailable = selected && !other.data;
-  const showEvent = !calendar && !unavailable && !!state.schedule;
+  const showEvent =
+    !onCalendarPage && !onEventsListPage && !unavailable && !!state.schedule;
   const canStart = !current.live && state.schedule?.canStart;
   return (
     <HallContext value={{ state, actions }}>
@@ -95,7 +97,7 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
         <div className="mx-auto min-h-[70px] w-[92%] max-w-[1180px] grid grid-cols-3 items-center">
           <div className="flex justify-self-start gap-1.5 sm:gap-4">
             <Brand size="sm" />
-            {(showEvent || (calendar && current.live)) && (
+            {(!onEventsListPage || onLivePage || current.live) && (
               <span
                 data-live={live}
                 className="tag flex items-center gap-1.5 rounded-full data-[live=true]:bg-live-soft data-[live=true]:text-live"
@@ -119,7 +121,7 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
             </Link>
             <Link to="/live" className="nav-link">
               <Radio size={17} />
-              配信
+              会場
             </Link>
           </nav>
           <div className="flex items-center gap-1.5 sm:gap-2.5 justify-self-end">
@@ -189,7 +191,7 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
         {(offline || other.isError) && (
           <p role="alert">接続が不安定です。会場の情報を再取得しています。</p>
         )}
-        {!calendar && actions.error && (
+        {!onCalendarPage && actions.error && (
           <div className="flex items-center justify-between gap-2" role="alert">
             {actions.error}
             <Button
@@ -238,7 +240,7 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
             ) : (
               <Loading query={other} />
             )
-          ) : !calendar && !state.schedule ? (
+          ) : !onCalendarPage && !state.schedule ? (
             <section className="panel grid justify-items-center gap-4 px-5 py-12 text-center">
               <CalendarDays size={36} className="text-muted" />
               <h1 className="text-xl">開催予定のイベントはありません</h1>
@@ -250,7 +252,7 @@ function Hall({ current, offline }: { current: Event; offline: boolean }) {
               </Link>
             </section>
           ) : (
-            <Outlet key={calendar ? "calendar" : eventId} />
+            <Outlet key={onCalendarPage ? "calendar" : eventId} />
           )}
         </div>
       </main>
